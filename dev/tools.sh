@@ -108,17 +108,31 @@ dev_tools_bash() {
     BASH_BIN="$bin"
 }
 
-# Fetch one commit. The token stays in the process environment, not the remote URL.
+# Fetch one commit. A deploy key or token stays out of the remote URL.
 _dev_fetch_bashprobe() {
     local dest="$1" rc=0
+    if [[ -n "${BASHPROBE_DEPLOY_KEY:-}" ]]; then
+        local keyfile known repo_path
+        keyfile="$(mktemp)"
+        known="$(mktemp)"
+        chmod 600 "$keyfile"
+        printf '%s\n' "$BASHPROBE_DEPLOY_KEY" >"$keyfile"
+        printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$known"
+        repo_path="${BASHPROBE_REPO#https://github.com/}"
+        repo_path="${repo_path%.git}.git"
+        GIT_SSH_COMMAND="ssh -i ${keyfile} -o IdentitiesOnly=yes -o UserKnownHostsFile=${known} -o StrictHostKeyChecking=yes" \
+            git -C "$dest" fetch --depth 1 "git@github.com:${repo_path}" "$BASHPROBE_SHA" || rc=$?
+        rm -f "$keyfile" "$known"
+        return "$rc"
+    fi
     if [[ -n "${BASHPROBE_TOKEN:-}" ]]; then
         GIT_CONFIG_COUNT=1 \
             GIT_CONFIG_KEY_0=http.extraheader \
             GIT_CONFIG_VALUE_0="AUTHORIZATION: bearer ${BASHPROBE_TOKEN}" \
             git -C "$dest" fetch --depth 1 origin "$BASHPROBE_SHA" || rc=$?
-    else
-        git -C "$dest" fetch --depth 1 origin "$BASHPROBE_SHA" || rc=$?
+        return "$rc"
     fi
+    git -C "$dest" fetch --depth 1 origin "$BASHPROBE_SHA" || rc=$?
     return "$rc"
 }
 
@@ -139,8 +153,8 @@ dev_tools_bashprobe() {
                 git -C "$dest" remote add origin "$BASHPROBE_REPO"
             fi
             if ! _dev_fetch_bashprobe "$dest"; then
-                if [[ -z "${BASHPROBE_TOKEN:-}" ]]; then
-                    printf '%s\n' 'BashProbe fetch failed. While that repository is private, set BASHPROBE_TOKEN to a token with contents:read on it. GITHUB_TOKEN from another repository cannot read it.' >&2
+                if [[ -z "${BASHPROBE_DEPLOY_KEY:-}" && -z "${BASHPROBE_TOKEN:-}" ]]; then
+                    printf '%s\n' 'BashProbe fetch failed. While that repository is private, a trusted push can set BASHPROBE_DEPLOY_KEY (read-only) or BASHPROBE_TOKEN. Pull requests receive neither. GITHUB_TOKEN from another repository cannot read it.' >&2
                 else
                     printf 'BashProbe fetch failed for %s\n' "$BASHPROBE_SHA" >&2
                 fi

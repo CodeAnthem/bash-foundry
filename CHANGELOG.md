@@ -6,7 +6,7 @@ First published release. The code comes from ThunderCast Essentials 3.0.0.
 
 - `essentials_init` refuses Bash older than 5.3 before it sources later files. The configurable `BASHVERSION_*` check is unchanged: an unset major still does not add a second requirement.
 - A chrome sync publishes the pending partial line before it acks. A parent that continues immediately no longer observes an empty mirror.
-- Development scripts resolve BashProbe from `BASHPROBE_SHA`, or from `BASHPROBE_LOCAL` outside CI. A private BashProbe checkout uses `BASHPROBE_TOKEN` and does not put that token in the git URL. Pull requests do not receive that token. CI builds Bash 5.3.0 from the signed pin.
+- Development scripts resolve BashProbe from `BASHPROBE_SHA`, or from `BASHPROBE_LOCAL` outside CI. A private checkout on a trusted push may use a read-only deploy key. Pull requests do not receive it. CI builds Bash 5.3.0 from the signed pin.
 - Empty prompt fields are assigned `""`. The string `paste` and the `__PROMPT` key `cursor` are quoted where ShellCheck read them as variables. The values are unchanged.
 - Interactive demos are not in this release.
 

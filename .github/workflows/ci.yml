@@ -28,14 +28,13 @@ jobs:
         run: echo "${HOME}/.cache/bash-foundry/tools/bash-5.3.0/bin" >> "$GITHUB_PATH"
       - name: bash version
         run: bash -c '[[ "$(printf "%s.%s.%s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}")" == 5.3.0 ]]'
-      # pull_request, including a fork, gets an empty token. A push to this
-      # repository receives BASHPROBE_TOKEN while bash-probe is private.
-      # It is not the job GITHUB_TOKEN and it is not put in the git URL.
-      # Once bash-probe is public, delete the secret. The fetch uses HTTPS
-      # with no credential.
+      # pull_request, including a fork, gets no private credential. A push to
+      # this repository may receive the read-only deploy key while bash-probe
+      # is private. The key is not the job GITHUB_TOKEN and is not put in a URL.
+      # Once bash-probe is public, delete BASHPROBE_DEPLOY_KEY.
       - name: selftest
         env:
-          BASHPROBE_TOKEN: ${{ github.event_name == 'pull_request' && '' || secrets.BASHPROBE_TOKEN }}
+          BASHPROBE_DEPLOY_KEY: ${{ github.event_name == 'pull_request' && '' || secrets.BASHPROBE_DEPLOY_KEY }}
         run: bash dev/selftest.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

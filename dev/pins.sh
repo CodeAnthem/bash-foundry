@@ -21,6 +21,6 @@ BASH_5_3_0_URL=https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz
 BASH_5_3_0_SHA256=0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba
 BASH_5_3_0_SIG_SHA256=bd32023612c9554182393b10d9db909fc5e35e2f07b38e327ff65e500288a9ad
 
-# Empty until CodeAnthem/bash-probe v0.2.0 is published. CI must not guess.
+# The BashProbe commit whose Actions run succeeded. Not a release tag.
 BASHPROBE_REPO=https://github.com/CodeAnthem/bash-probe.git
-BASHPROBE_SHA=
+BASHPROBE_SHA=bce7f874d4bbaab10cb90bd1344c39e5df713a79

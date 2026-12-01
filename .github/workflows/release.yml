@@ -45,7 +45,7 @@ jobs:
       # workflow_dispatch is a trusted publisher. Fork pull requests never run this.
       - name: checks
         env:
-          BASHPROBE_TOKEN: ${{ secrets.BASHPROBE_TOKEN }}
+          BASHPROBE_DEPLOY_KEY: ${{ secrets.BASHPROBE_DEPLOY_KEY }}
         run: |
           bash dev/shellcheck.sh
           bash dev/selftest.sh

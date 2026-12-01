@@ -1,0 +1,3 @@
+# No global SC2034 or SC2127 disable.
+# ShellCheck 0.11 accepts Bash 5.3 ${ command; } without SC2127.
+shell=bash

@@ -91,7 +91,6 @@ _chrome_tee() {
         exec {tty}>/dev/tty || exit 0
     fi
     exec {ack}>"${__CHROME_ACK_PATH}" || exit 0
-    _chrome_trace "tee-start"
     while IFS= read -r -N 1 c; do
         complete=0
         rest=""
@@ -101,7 +100,6 @@ _chrome_tee() {
         else
             IFS= read -r -d $'\n' -n 32768 -t 0.02 rest
             rc=$?
-            _chrome_trace "read c=$(printf '%q' "$c") rc=${rc} rest=$(printf '%q' "$rest")"
             chunk="${c}${rest}"
             (( rc == 0 && ${#rest} < 32768 )) && complete=1
         fi
@@ -125,18 +123,21 @@ _chrome_tee() {
             case "$mark" in
                 "$__CHROME_MARK_SYNC")
                     pending="$head"
-                    # The parent runs as soon as the ack is readable. Publish the
-                    # partial line first, or a fast parent observes the empty file.
+                    # The parent reads the partial file as soon as the ack is
+                    # readable. Publish it first, then skip the rewrite below:
+                    # that rewrite truncates the file before filling it again.
                     _chrome_teePartial "$pending"
-                    _chrome_trace "ack-sync"
                     printf '1\n' >&"$ack"
+                    held=0
+                    continue
                     ;;
                 "$__CHROME_MARK_CLEAR")
                     _chrome_teeAdd "$__CHROME_MARK_CLEAR" 1
                     pending="$head"
                     _chrome_teePartial "$pending"
-                    _chrome_trace "ack-clear"
                     printf '1\n' >&"$ack"
+                    held=0
+                    continue
                     ;;
                 *)
                     printf '%s\n' "$mark" >&"$tty"
@@ -158,14 +159,8 @@ _chrome_tee() {
     _chrome_teePartial ""
 }
 
-_chrome_trace() {
-    [[ -n "${__CHROME_TEE_TRACE:-}" && -n "${__CHROME_HIST_PATH:-}" ]] || return 0
-    printf '%s %s\n' "${EPOCHREALTIME}" "$*" >> "${__CHROME_HIST_PATH}.trace"
-}
-
 _chrome_teePartial() {
     [[ -e "${__CHROME_HIST_PATH:-}" ]] || return 0
-    _chrome_trace "partial $(printf '%q' "$1")"
     printf '%s' "$1" > "${__CHROME_HIST_PATH}.partial"
 }
 
@@ -257,10 +252,8 @@ _chrome_histMark() {
     local _ack
     [[ -n "${__CHROME_ACK:-}" ]] || return 0
     _chrome_ackDrain
-    _chrome_trace "mark-send $(printf '%q' "$1")"
     printf '%s\n' "$1" >&2
-    IFS= read -r -t 2 -u "$__CHROME_ACK" _ack || _chrome_trace "mark-timeout rc=$?"
-    _chrome_trace "mark-done ack=$(printf '%q' "${_ack}")"
+    IFS= read -r -t 2 -u "$__CHROME_ACK" _ack || true
 }
 
 # Wait for the tee. Call before any direct tty paint that must land after prior app output.

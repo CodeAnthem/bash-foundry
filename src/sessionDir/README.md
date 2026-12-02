@@ -19,13 +19,13 @@ Keys this feature reads from `essentials_config` (defaults from source). Map is 
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `RUNTIME_BASE` | `${TMPDIR:-/tmp}` | Existing parent. Owned by this user and not group/other-writable, or sticky (for example `/tmp`). Symlink components are refused. The base is not chmodded or deleted |
+| `RUNTIME_BASE` | `${TMPDIR:-/tmp}` | Existing trusted parent. Root-owned sticky (for example `/tmp`), or a private directory owned by this user or by root. A sticky directory owned by anyone else is refused. Symlink components are refused. The base is not chmodded or deleted |
 | `RUNTIME_PREFIX` | `essentials` | Directory-name prefix |
 | `RUNTIME_SUBDIRS` | empty | Space-separated subdirs created on init |
 | `RUNTIME_MODE` | `700` | `chmod` for the session dir and subdirs (octal) |
-| `RUNTIME_PURGE_STALE` | `false` | `true` or `false` only. `true` deletes a direct child of the new name pattern when its owner file proves the creator is gone. An absent `/proc` entry is not proof. An inherited lock delays deletion |
+| `RUNTIME_PURGE_STALE` | `false` | `true` or `false` only. `true` deletes a direct child of the new name pattern when its locked owner file is a complete verified record and proves the creator is gone. A malformed record or an absent `/proc` entry is not proof. An inherited lock delays deletion |
 
-Names are lowercased and sanitized to `[a-z0-9._-]`.
+Names are lowercased and sanitized to `[a-z0-9._-]`. `.`, `..`, and names starting with `.` (including `.owner`) are refused.
 
 ### API
 

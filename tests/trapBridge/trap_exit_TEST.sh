@@ -177,4 +177,61 @@ PY
     else
         bts_fail "chrome PTY rc=$rc"
     fi
+
+    rc=0
+    out=$(mktemp)
+    err=$(bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[ESSENTIALS_MODULES]="trapBridge"
+source "$1/essentials.sh"
+essentials_init
+marker=$2
+hook() {
+    trapRequestExit "" && printf "empty " >>"$marker"
+    trapRequestExit -1 && printf "neg " >>"$marker"
+    trapRequestExit 256 && printf "high " >>"$marker"
+    trapRequestExit 18446744073709551616 && printf "wrap " >>"$marker"
+    trapRequestExit 08 || printf "octal-rejected " >>"$marker"
+    printf "stored=%s" "$__TH_EXIT_STATUS" >>"$marker"
+    return 0
+}
+trapRegister INT hook
+kill -INT $$
+' _tx_status "$_ESSENTIALS_ROOT" "$out" 2>&1 >/dev/null) || rc=$?
+    if [[ "$rc" -eq 8 && "$(cat "$out")" == "stored=8" && "$err" != *octal* && "$err" != *"too great"* ]]; then
+        bts_pass "trapRequestExit accepts only a decimal status in 0..255"
+    else
+        bts_fail "status rc=$rc out=$(cat "$out") err=$(printf '%q' "$err")"
+    fi
+    rm -f "$out"
+
+    rc=0
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[ESSENTIALS_MODULES]="trapBridge"
+source "$1/essentials.sh"
+essentials_init
+hook() { trapRequestExit 0; trapRequestExit 255; return 0; }
+trapRegister INT hook
+kill -INT $$
+' _tx_zero "$_ESSENTIALS_ROOT" 2>/dev/null || rc=$?
+    assert_eq "$rc" 0 "the first status wins, including 0"
+
+    rc=0
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[ESSENTIALS_MODULES]="trapBridge"
+source "$1/essentials.sh"
+essentials_init
+hook() { trapRequestExit 255; return 0; }
+trapRegister INT hook
+kill -INT $$
+' _tx_255 "$_ESSENTIALS_ROOT" 2>/dev/null || rc=$?
+    assert_eq "$rc" 255 "status 255 is accepted"
 }

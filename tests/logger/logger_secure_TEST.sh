@@ -118,4 +118,114 @@ essentials_init
         fi
         rm -rf "$root"
     fi
+
+    rc=0
+    root=$(mktemp -d)
+    printf 'keep\n' >"$root/notes.txt"
+    printf 'keep\n' >"$root/old.log"
+    chmod 644 "$root/old.log"
+    printf 'bye\n' >"$root/gone.log"
+    chmod 600 "$root/gone.log"
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[LOG_ROOT]="$2"
+essentials_config[LOG_PURGE]=true
+essentials_test_load logger
+chmod 400 "$2/all.log"
+logger_scopeAppend "nope" all && exit 1
+[[ "$(cat "$2/all.log")" != *nope* ]] || exit 1
+printf "x\n" >"$2/bad.log"
+chmod 644 "$2/bad.log"
+logger_scopeCreate "Bad" bad && exit 1
+logger_scopeExists bad && exit 1
+logger_scopeCreate "Named" named
+rm -f "$2/named.log"
+printf "secret\n" >"$2/secret.txt"
+chmod 600 "$2/secret.txt"
+ln -s secret.txt "$2/named.log"
+out=$(logger_scopeRead named 2>/dev/null || true)
+[[ "$out" != *secret* ]] || exit 1
+exit 0
+' _lg_files "$_ESSENTIALS_ROOT" "$root" 2>/dev/null || rc=$?
+    if [[ "$rc" -eq 0 && -f "$root/notes.txt" && -f "$root/old.log" && ! -f "$root/gone.log" && "$(cat "$root/old.log")" == "keep" ]]; then
+        bts_pass "purge keeps unrelated files and a public log, and reads do not follow a substitute"
+    else
+        bts_fail "file policy rc=$rc"
+    fi
+    rm -rf "$root"
+
+    rc=0
+    root=$(mktemp -d)
+    chmod 700 "$root"
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[LOG_ROOT]="$2/missing/logs"
+essentials_test_load logger
+[[ -d "$2/missing/logs" ]] || exit 1
+[[ "$(stat -c %a "$2/missing")" == 700 ]] || exit 1
+[[ "$(stat -c %a "$2/missing/logs")" == 700 ]] || exit 1
+[[ "$(stat -c %a "$2")" == 700 ]] || exit 1
+exit 0
+' _lg_nest "$_ESSENTIALS_ROOT" "$root" || rc=$?
+    assert_eq "$rc" 0 "a missing log-root parent is created under a trusted directory"
+    rm -rf "$root"
+
+    rc=0
+    root=$(mktemp -d)
+    chmod 777 "$root"
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[LOG_ROOT]="$2/logs"
+essentials_test_load logger
+' _lg_ancestor "$_ESSENTIALS_ROOT" "$root" 2>/dev/null || rc=$?
+    if [[ "$rc" -ne 0 && ! -d "$root/logs" && "$(stat -c %a "$root")" == 777 ]]; then
+        bts_pass "an untrusted writable ancestor is not adopted"
+    else
+        bts_fail "writable ancestor rc=$rc"
+    fi
+    rm -rf "$root"
+
+    _essentials_test_ensureInit
+    if ! _essentials_dir_trusted 65534 1777; then
+        bts_pass "a sticky directory owned by an untrusted user is refused"
+    else
+        bts_fail "foreign sticky mode was trusted"
+    fi
+
+    rc=0
+    root=$(mktemp -d)
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[LOG_ROOT]="$2"
+essentials_config[LOG_PURGE]=true
+essentials_test_load logger
+sleep 1
+' _lg_a "$_ESSENTIALS_ROOT" "$root" &
+    local one=$!
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[LOG_ROOT]="$2"
+essentials_config[LOG_PURGE]=true
+essentials_test_load logger
+sleep 1
+' _lg_b "$_ESSENTIALS_ROOT" "$root" &
+    local two=$!
+    wait "$one" || rc=$?
+    wait "$two" || rc=$?
+    if [[ "$rc" -eq 0 && "$(stat -c %a "$root")" == 700 && "$(stat -c %a "$root/all.log")" == 600 ]]; then
+        bts_pass "concurrent init and purge leave a private log root"
+    else
+        bts_fail "concurrent logger rc=$rc"
+    fi
+    rm -rf "$root"
 }

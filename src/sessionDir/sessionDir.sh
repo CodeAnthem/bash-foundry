@@ -29,81 +29,101 @@ _essentials_sessionDir_requireDir() {
     }
 }
 
-# mkdir + chmod as the current user. Cannot apply → fatal (does not escalate).
+# mkdir + chmod as the current user. One component. Cannot apply → fatal.
 _essentials_sessionDir_prepareDir() {
     local path="$1"
-    mkdir -p -- "$path" \
+    mkdir -- "$path" \
         || fatal "SessionDir: cannot create ${path}"
+    [[ ! -L "$path" && -d "$path" ]] || fatal "SessionDir: ${path} is not a real directory"
+    [[ "$(stat -c '%u' -- "$path")" == "$EUID" ]] || fatal "SessionDir: refused to adopt ${path}"
     chmod -- "${__RUNTIME_MODE}" "$path" \
         || fatal "SessionDir: cannot chmod ${__RUNTIME_MODE} on ${path} (requires root)"
 }
 
-# Physical directory, or empty when the base is not a trusted parent.
-# We own it and it is not group/other-writable, or another user owns it and
-# the sticky bit is set (for example /tmp). Symlink components are refused.
-# The base itself is never chmodded, chowned, or deleted.
+# A trusted container: root-owned sticky, root-owned private, or our private directory.
+# Every ancestor is checked. The base itself is never chmodded, chowned, or deleted.
 _essentials_sessionDir_trustedBase() {
-    local base="$1" logical="" physical="" mode="" uid=""
-    [[ -d "$base" && ! -L "$base" ]] || return 1
-    logical="$(cd -- "$base" && pwd -L)" || return 1
-    physical="$(cd -- "$base" && pwd -P)" || return 1
-    [[ "$logical" == "$physical" ]] || return 1
-    mode="$(stat -c '%a' -- "$physical")" || return 1
-    uid="$(stat -c '%u' -- "$physical")" || return 1
-    if [[ "$uid" == "$EUID" ]]; then
-        (( (8#$mode & 8#022) == 0 )) || return 1
-    else
-        (( (8#$mode & 8#1000) != 0 )) || return 1
-    fi
-    printf '%s\n' "$physical"
+    _essentials_path_trusted "$1"
 }
 
-_essentials_sessionDir_selfIdentity() {
-    local statline="" rest="" start="" boot="" pidns=""
+# starttime is field 22, after the last ")" of comm. Prints it, or fails.
+_essentials_sessionDir_starttime() {
+    local line="$1" rest="" start=""
     local _state _ppid _pgrp _sess _tty _tpgid _flags _mf _cmf _mj _cmj
     local _ut _st _cut _cst _pri _nice _nth _it
-    statline="$(< /proc/self/stat)" || return 1
-    rest="${statline#*)}"
+    rest="${line##*)}"
     # shellcheck disable=SC2034
     read -r _state _ppid _pgrp _sess _tty _tpgid _flags _mf _cmf _mj _cmj \
         _ut _st _cut _cst _pri _nice _nth _it start _rest <<<"$rest" || return 1
     [[ "$start" =~ ^[0-9]+$ ]] || return 1
+    printf '%s\n' "$start"
+}
+
+# pid and starttime are read from /proc/$$ so a command substitution still
+# describes this shell. $$ does not change in a subshell; /proc/self does.
+_essentials_sessionDir_selfIdentity() {
+    local statline="" start="" boot="" pidns=""
+    statline="$(< /proc/$$/stat)" || return 1
+    [[ "${statline%% *}" == "$$" ]] || return 1
+    start="$(_essentials_sessionDir_starttime "$statline")" || return 1
     boot="$(< /proc/sys/kernel/random/boot_id)" || return 1
-    pidns="$(stat -c '%i' /proc/self/ns/pid)" || return 1
+    [[ "$boot" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || return 1
+    pidns="$(stat -L -c '%i' /proc/$$/ns/pid)" || return 1
+    [[ "$pidns" =~ ^[0-9]+$ ]] || return 1
     printf '%s\n%s\n%s\n' "$start" "$boot" "$pidns"
 }
 
 # 0 when this owner record proves the creator is not the live process.
-# Anything uncertain, including an absent /proc entry, returns 1 (keep).
+# Malformed, duplicate, binary, unverified, or an absent /proc entry returns 1 (keep).
 _essentials_sessionDir_provenIdle() {
     local record="$1"
-    local pid="" start="" boot="" pidns="" state="" line="" key="" value=""
-    local now_boot="" now_ns="" live="" live_start=""
+    local pid="" start="" boot="" pidns="" state="" line="" key="" value="" body=""
+    local now_boot="" now_ns="" live="" live_start="" live_pid="" n=0
+    local -A seen=()
+    # A bash string cannot hold NUL. The caller rejects a NUL while reading the fd.
+    body="${record%$'\n'}"
     while IFS= read -r line || [[ -n "$line" ]]; do
-        [[ "$line" == *=* ]] || continue
+        [[ "$line" == *=* ]] || return 1
         key="${line%%=*}"
         value="${line#*=}"
+        [[ -z "${seen[$key]:-}" ]] || return 1
+        seen["$key"]=1
         case "$key" in
-            pid) pid="$value" ;;
-            starttime) start="$value" ;;
-            boot_id) boot="$value" ;;
-            pidns) pidns="$value" ;;
-            state) state="$value" ;;
+            pid)
+                [[ "$value" =~ ^[0-9]+$ ]] || return 1
+                pid="$value"
+                ;;
+            starttime)
+                [[ "$value" =~ ^[0-9]+$ ]] || return 1
+                start="$value"
+                ;;
+            boot_id)
+                [[ "$value" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || return 1
+                boot="$value"
+                ;;
+            pidns)
+                [[ "$value" =~ ^[0-9]+$ ]] || return 1
+                pidns="$value"
+                ;;
+            state)
+                [[ "$value" == verified || "$value" == unverified ]] || return 1
+                state="$value"
+                ;;
+            *) return 1 ;;
         esac
-    done <<<"$record"
-    [[ "$state" == verified ]] || return 1
-    [[ "$pid" =~ ^[0-9]+$ && "$start" =~ ^[0-9]+$ && -n "$boot" && "$pidns" =~ ^[0-9]+$ ]] || return 1
+        n=$((n + 1))
+    done <<<"$body"
+    [[ "$n" == 5 && "$state" == verified && -n "$pid" && -n "$start" && -n "$boot" && -n "$pidns" ]] || return 1
     now_boot="$(< /proc/sys/kernel/random/boot_id)" || return 1
+    [[ "$now_boot" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || return 1
     [[ "$boot" != "$now_boot" ]] && return 0
-    now_ns="$(stat -c '%i' /proc/self/ns/pid 2>/dev/null)" || return 1
+    now_ns="$(stat -L -c '%i' /proc/$$/ns/pid 2>/dev/null)" || return 1
     [[ "$pidns" == "$now_ns" ]] || return 1
     [[ -r "/proc/${pid}/stat" ]] || return 1
     live="$(< "/proc/${pid}/stat")" || return 1
-    live="${live#*)}"
-    # shellcheck disable=SC2034
-    read -r _state _ppid _pgrp _sess _tty _tpgid _flags _mf _cmf _mj _cmj \
-        _ut _st _cut _cst _pri _nice _nth _it live_start _rest <<<"$live" || return 1
-    [[ "$live_start" =~ ^[0-9]+$ ]] || return 1
+    live_pid="${live%% *}"
+    [[ "$live_pid" == "$pid" ]] || return 1
+    live_start="$(_essentials_sessionDir_starttime "$live")" || return 1
     [[ "$start" != "$live_start" ]]
 }
 
@@ -145,7 +165,19 @@ _essentials_sessionDir_consider() {
         exec {cand_fd}>&-
         return 0
     }
-    record="$(<"$owner")" || { exec {cand_fd}>&-; return 0; }
+    local perm=""
+    perm="$(stat -L -c '%a' -- "/proc/self/fd/${cand_fd}" 2>/dev/null)" || {
+        exec {cand_fd}>&-
+        return 0
+    }
+    [[ "$perm" =~ ^[0-7]+$ ]] || { exec {cand_fd}>&-; return 0; }
+    (( (8#$perm & 8#077) == 0 )) || { exec {cand_fd}>&-; return 0; }
+    # A NUL makes read return 0. That record is not deleted.
+    record=""
+    if IFS= read -r -d '' record <&"$cand_fd"; then
+        exec {cand_fd}>&-
+        return 0
+    fi
     if _essentials_sessionDir_provenIdle "$record"; then
         [[ "$(stat -c '%d:%i:%F' -- "$leaf" 2>/dev/null)" == "${dev}:${ino}:directory" ]] || {
             exec {cand_fd}>&-
@@ -210,7 +242,16 @@ runtime_subdirCreate() {
     local name="" path
     _essentials_sessionDir_requireDir || return 1
     _essentials_sessionDir_sanitize "${1:-}" name
-    [[ -n "$name" ]] || { error "SessionDir: subdir name is required"; return 1; }
+    case "$name" in
+        ""|"."|".."|".owner")
+            error "SessionDir: subdir name is reserved"
+            return 1
+            ;;
+    esac
+    [[ "$name" != .* && "$name" != */* ]] || {
+        error "SessionDir: subdir name is reserved: ${name}"
+        return 1
+    }
     [[ -z "${__RUNTIME_SUBDIRS[$name]+_}" ]] || {
         error "SessionDir: subdir already exists: ${name}"
         return 1
@@ -228,8 +269,18 @@ runtime_purge() {
     for raw in "$@"; do
         name=""
         _essentials_sessionDir_sanitize "$raw" name
-        [[ -n "$name" && -n "${__RUNTIME_SUBDIRS[$name]+_}" ]] || continue
+        case "$name" in
+            ""|"."|".."|".owner") continue ;;
+        esac
+        [[ "$name" != .* && "$name" != */* ]] || continue
+        [[ -n "${__RUNTIME_SUBDIRS[$name]+_}" ]] || continue
         path="${__RUNTIME_SUBDIRS[$name]}"
+        [[ "$path" == "${__RUNTIME_DIR}/${name}" ]] || continue
+        [[ -d "$path" && ! -L "$path" ]] || continue
+        [[ "$(stat -c '%d:%i' -- "$(dirname -- "$path")")" == "$(stat -c '%d:%i' -- "$__RUNTIME_DIR")" ]] || {
+            warn "SessionDir: refused to remove ${name}"
+            return 1
+        }
         rm -rf -- "$path" || { warn "SessionDir: failed to remove ${name}"; return 1; }
         unset "__RUNTIME_SUBDIRS[$name]"
     done
@@ -255,6 +306,10 @@ runtime_purgeAll() {
     if [[ -n "${__RUNTIME_LOCK_FD:-}" ]]; then
         exec {__RUNTIME_LOCK_FD}>&-
         __RUNTIME_LOCK_FD=""
+    fi
+    if [[ -n "${__RUNTIME_BASE_FD:-}" ]]; then
+        exec {__RUNTIME_BASE_FD}>&-
+        __RUNTIME_BASE_FD=""
     fi
     __RUNTIME_SUBDIRS=()
     return 0
@@ -337,6 +392,7 @@ _essentials_sessionDir_init() {
     fi
     # Do not set FD_CLOEXEC. Bash 5.3 inherits this fd across exec, and dropping
     # it would let another process delete the directory while it is still in use.
+    # /proc/$$ keeps this shell's pid even when the read runs in $( ).
     if ! ident="$(_essentials_sessionDir_selfIdentity)"; then
         state="unverified"
         start=""

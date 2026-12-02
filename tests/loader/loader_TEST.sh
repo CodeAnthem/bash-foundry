@@ -197,4 +197,36 @@ progress_end
 exit 0
 ' _progress "$_ESSENTIALS_ROOT" 2>/dev/null || rc=$?
     assert_eq "$rc" 0 "progress runs without ui under strict options"
+
+    rc=0
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+cd "$2"
+: > ui
+essentials_config[ESSENTIALS_MODULES]="*"
+source "$1/essentials.sh"
+essentials_init && exit 1
+declare -F ui_h >/dev/null 2>&1 && exit 1
+exit 0
+' _glob "$_ESSENTIALS_ROOT" "$(mktemp -d)" 2>/dev/null || rc=$?
+    assert_eq "$rc" 0 "a wildcard module list does not expand"
+
+    rc=0
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+IFS=u
+essentials_config[ESSENTIALS_MODULES]="prompt ui"
+source "$1/essentials.sh"
+essentials_init
+essentials_config[ESSENTIALS_MODULES]="ui prompt"
+essentials_init
+essentials_config[LOG_ROOT]="${essentials_config[LOG_ROOT]}-other"
+essentials_init && exit 1
+exit 0
+' _same "$_ESSENTIALS_ROOT" 2>/dev/null || rc=$?
+    assert_eq "$rc" 0 "the same shell accepts an equivalent module list and rejects a config change"
 }

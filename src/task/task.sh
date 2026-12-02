@@ -263,11 +263,11 @@ _taskOnSectionBegin() {
     return 1
 }
 
-# Cancel the task, then abort. EXIT restores the TTY. Register: trapRegister INT taskOnInt.
+# Cancel the task and return. The application decides whether to exit.
+# Register: trapRegister INT taskOnInt
 taskOnInt() {
     taskCancel || true
     printf '\n' >&2
-    trapRequestExit 130 || true
     return 0
 }
 

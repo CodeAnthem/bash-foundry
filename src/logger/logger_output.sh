@@ -138,10 +138,10 @@ _essentials_logger_output() {
 
     case "$destination" in
         console) _essentials_logger_console "$message" "$level";;
-        file) _essentials_logger_file "$message" "$level" "$scope";;
+        file) _essentials_logger_file "$message" "$level" "$scope" || return 1 ;;
         both)
             _essentials_logger_console "$message" "$level"
-            _essentials_logger_file "$message" "$level" "$scope"
+            _essentials_logger_file "$message" "$level" "$scope" || return 1
             ;;
         *)
             _essentials_logger_output error "Invalid destination: $destination" console
@@ -190,7 +190,7 @@ _essentials_logger_file() {
     # Direct Output
     if [[ "$level" == "log" ]]; then
         logger_scopeAppend "$message" "$scope"
-        return 0
+        return $?
     fi
 
     # Time formatted output
@@ -199,4 +199,5 @@ _essentials_logger_file() {
     printf -v date_time "%(%Y-%m-%d %H:%M:%S)T" -1
 
     logger_scopeAppend "${date_time} ${label} ${message}" "$scope"
+    return $?
 }

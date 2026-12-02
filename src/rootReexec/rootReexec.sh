@@ -54,7 +54,8 @@ _essentials_rootReexec_init() {
         "${config[ROOTREEXEC_KEEP_ENV_PREFIX]:-}" \
         "${config[ROOTREEXEC_KEEP_ENV_VARS]:-}"
 
-    info "Root required${purpose:+ for ${purpose}} — re-running via sudo."
+    # stderr, not info(): the default stderr level would send info to stdout.
+    printf 'Root required%s — re-running via sudo.\n' "${purpose:+ for ${purpose}}" >&2
     exec sudo ${preserve_vars[@]+"${preserve_vars[@]}"} -- bash -- "$script_path" "${scriptArgs[@]}"
 }
 

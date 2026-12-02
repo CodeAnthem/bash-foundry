@@ -19,11 +19,19 @@ declare -g __TH_DISPATCH_SIGNAL=""
 # Ask the dispatcher to exit after this signal's hooks and the previous handler.
 # Valid only during a non-EXIT dispatch. The first status wins.
 trapRequestExit() {
-    local status="${1:-}"
+    local status="${1:-}" canon=""
     [[ "$status" =~ ^[0-9]+$ ]] || return 1
-    (( status <= 255 )) || return 1
+    canon="$status"
+    while [[ "$canon" == 0* && ${#canon} -gt 1 ]]; do
+        canon="${canon#0}"
+    done
+    [[ "$canon" =~ ^[0-9]+$ ]] || return 1
+    # Length is at most 3 here and leading zeros are already gone, so -gt cannot overflow.
+    if (( ${#canon} > 3 )) || [[ ${#canon} -eq 3 && "$canon" -gt 255 ]]; then
+        return 1
+    fi
     [[ "${__TH_DISPATCHING}" == 1 && "${__TH_DISPATCH_SIGNAL}" != EXIT ]] || return 1
-    [[ -z "${__TH_EXIT_STATUS}" ]] && __TH_EXIT_STATUS="$status"
+    [[ -z "${__TH_EXIT_STATUS}" ]] && __TH_EXIT_STATUS="$canon"
     return 0
 }
 

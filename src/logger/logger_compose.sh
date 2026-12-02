@@ -27,13 +27,17 @@ _essentials_logger_compose_section() {
         "--------------------------------------------------------------------------------" \
         "${__LOGGER_SCOPE_TITLES[$scope]:-$scope}" \
         "--------------------------------------------------------------------------------"
-    if _essentials_logger_file_ok "$path" && [[ -s "$path" ]]; then
-        cat -- "$path"
-    elif _essentials_logger_file_ok "$path"; then
-        printf '%s\n' "(empty)"
-    else
+    local fd=""
+    if ! _essentials_logger_open_private "$path" read fd; then
         printf '%s\n' "(unavailable)"
+        return 0
     fi
+    if [[ -s "/proc/self/fd/${fd}" ]]; then
+        cat <&"$fd"
+    else
+        printf '%s\n' "(empty)"
+    fi
+    exec {fd}<&-
 }
 
 # Missing / unknown scopes are skipped (not an error).
@@ -44,13 +48,17 @@ logger_compose() {
     local composeFile="${__LOGGER_SCOPE_PATHS[internal_compose]:-}"
     [[ -n "$composeFile" ]] || { echo "[ERROR] - [Logger] - Compose file not found" >&2; return 1; }
     [[ "${__ESSENTIALS_LOG_CONSOLE_ONLY:-0}" == 1 ]] && return 0
-    _essentials_logger_file_ok "$composeFile" || {
+    local probe=""
+    if ! _essentials_logger_open_private "$composeFile" read probe; then
         echo "[ERROR] - [Logger] - Compose file failed the identity check" >&2
         return 1
-    }
+    fi
+    local compose_empty=0
+    [[ -s "/proc/self/fd/${probe}" ]] || compose_empty=1
+    exec {probe}<&-
 
     local body="" section="" scope=""
-    if [[ ! -s "$composeFile" ]]; then
+    if [[ "$compose_empty" == 1 ]]; then
         printf -v body '%s\n%s\n%s\n' \
             "================================================================================" \
             " $title" \

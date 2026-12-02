@@ -43,6 +43,46 @@ _essentials_init_mark() {
     __ESSENTIALS_INIT[$1]=1
 }
 
+# Root-owned sticky directories and private directories are trusted.
+# A sticky directory owned by anyone else is not: that owner can replace children.
+# Group or other write is private only when the owner is root and the sticky bit is set.
+_essentials_dir_trusted() {
+    local uid="$1" mode="$2" bits=0
+    [[ "$uid" =~ ^[0-9]+$ && "$mode" =~ ^[0-7]+$ ]] || return 1
+    bits=$((8#$mode))
+    if [[ "$uid" == 0 ]]; then
+        (( bits & 8#1000 )) && return 0
+        (( (bits & 8#022) == 0 )) && return 0
+        return 1
+    fi
+    [[ "$uid" == "$EUID" ]] || return 1
+    (( (bits & 8#022) == 0 ))
+}
+
+# Every existing component must be a real directory on a trusted path.
+# Symlink components are refused. Prints nothing; the caller keeps its path.
+_essentials_path_trusted() {
+    local path="$1" logical="" physical="" uid="" mode="" part="" accum=""
+    [[ -d "$path" && ! -L "$path" ]] || return 1
+    logical="$(cd -- "$path" && pwd -L)" || return 1
+    physical="$(cd -- "$path" && pwd -P)" || return 1
+    [[ "$logical" == "$physical" ]] || return 1
+    local IFS=/
+    local -a _ess_parts=()
+    read -ra _ess_parts <<< "${physical#/}"
+    accum=""
+    for part in "${_ess_parts[@]}"; do
+        [[ -n "$part" ]] || continue
+        accum+="/${part}"
+        [[ -L "$accum" ]] && return 1
+        [[ -d "$accum" ]] || return 1
+        uid="$(stat -c '%u' -- "$accum")" || return 1
+        mode="$(stat -c '%a' -- "$accum")" || return 1
+        _essentials_dir_trusted "$uid" "$mode" || return 1
+    done
+    printf '%s\n' "$physical"
+}
+
 # Sorted key=value snapshot of the whole config. Used only to recognise a repeat.
 _essentials_config_snapshot() {
     local -n _ess_cfg=essentials_config
@@ -56,6 +96,8 @@ _essentials_config_snapshot() {
     fi
     local _ess_out=""
     for _ess_key in "${_ess_keys[@]}"; do
+        # The raw module text is not part of the snapshot. Equivalent lists share one closure.
+        [[ "$_ess_key" == ESSENTIALS_MODULES ]] && continue
         printf -v _ess_out '%s%q=%q\n' "$_ess_out" "$_ess_key" "${_ess_cfg[$_ess_key]}"
     done
     printf '%s' "$_ess_out"
@@ -97,11 +139,15 @@ essentials_init() {
     local -A _ess_want=()
     if [[ -v '_ess_cfg[ESSENTIALS_MODULES]' ]]; then
         local _ess_raw="${_ess_cfg[ESSENTIALS_MODULES]}"
-        local _ess_flat="${_ess_raw//[$'\t\n']/ }"
-        # shellcheck disable=SC2206
-        _ess_tokens=(${_ess_flat})
+        local _ess_flat="${_ess_raw//$'\t'/ }"
+        _ess_flat="${_ess_flat//$'\n'/ }"
+        local IFS=' '
+        # read -a does not expand pathnames and does not use the caller's IFS.
+        read -ra _ess_tokens <<< "$_ess_flat"
+        IFS=$' \t\n'
         local _ess_token
         for _ess_token in "${_ess_tokens[@]}"; do
+            [[ -n "$_ess_token" ]] || continue
             if [[ "$_ess_token" == bashVersion ]]; then
                 printf '[ERROR] - [Essentials] - bashVersion is not a module name.\n' >&2
                 return 1
@@ -126,7 +172,12 @@ essentials_init() {
         _ess_changed=0
         for _ess_name in "${_ESSENTIALS_MODULE_ORDER[@]}"; do
             [[ -n "${_ess_want[$_ess_name]:-}" ]] || continue
-            for _ess_dep in ${_ESSENTIALS_MODULE_DEPS[$_ess_name]-}; do
+            local IFS=' '
+            local -a _ess_deps=()
+            read -ra _ess_deps <<< "${_ESSENTIALS_MODULE_DEPS[$_ess_name]-}"
+            IFS=$' \t\n'
+            for _ess_dep in "${_ess_deps[@]}"; do
+                [[ -n "$_ess_dep" ]] || continue
                 if [[ -z "${_ess_want[$_ess_dep]:-}" ]]; then
                     _ess_want["$_ess_dep"]=1
                     _ess_changed=1

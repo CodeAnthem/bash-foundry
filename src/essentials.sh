@@ -74,8 +74,10 @@ essentials_init() {
         return 1
     fi
 
+    # The caller owns this array. It is not assigned in this file.
     local -n _ess_cfg=essentials_config
     local _ess_decl
+    # shellcheck disable=SC2154
     _ess_decl="$(declare -p essentials_config 2>/dev/null)" || {
         printf '[ERROR] - [Essentials] - essentials_config must be an associative array.\n' >&2
         return 1

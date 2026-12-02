@@ -125,7 +125,7 @@ _essentials_sessionDir_consider() {
     okind="$(stat -c '%F' -- "$owner" 2>/dev/null)" || return 0
     [[ "$okind" == "regular file" ]] || return 0
     read -r odev oino ouid onlink < <(stat -c '%d %i %u %h' -- "$owner") || return 0
-    [[ "$ouid" == "$EUID" && "$onlink" == 1 ]] || return 0
+    [[ "$ouid" == "$EUID" && "$onlink" == 1 && "$odev" == "$dev" ]] || return 0
     [[ "$(stat -c '%i' -- "$leaf")" == "$(stat -c '%i' -- "$(dirname -- "$owner")")" ]] || return 0
 
     exec {cand_fd}<>"$owner" || return 0
@@ -273,7 +273,7 @@ _essentials_sessionDir_init() {
     local base="${config[RUNTIME_BASE]:-${TMPDIR:-/tmp}}"
     local prefix="" mode="${config[RUNTIME_MODE]:-700}"
     local purge="${config[RUNTIME_PURGE_STALE]:-false}"
-    local physical="" timestamp="" name="" hex="" byte="" i=""
+    local physical="" timestamp="" name="" hex="" byte=""
     local leaf="" owner="" ident="" state="verified" start="" boot="" pidns=""
     local old_umask="" rnd_fd=""
     local -a _rt_subs=()
@@ -300,7 +300,7 @@ _essentials_sessionDir_init() {
     printf -v timestamp '%(%Y%m%d_%H%M%S)T' -1
     exec {rnd_fd}</dev/urandom || { umask "$old_umask"; fatal "SessionDir: cannot read /dev/urandom"; }
     hex=""
-    for i in 1 2 3 4; do
+    while (( ${#hex} < 8 )); do
         if ! IFS= read -r -N 1 -d '' byte <&"$rnd_fd"; then
             exec {rnd_fd}<&-
             umask "$old_umask"

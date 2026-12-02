@@ -2,7 +2,7 @@
 
 Shared runtime for a Bash program: events, logging, script identity, and a terminal UI. The loader is `src/essentials.sh` and the public functions are still `essentials_*`.
 
-Requires Bash 5.3 or newer. `essentials_init` returns an error on an older Bash before it sources files that use 5.3 syntax. Interactive demos are not in this release.
+Requires Bash 5.3 or newer. `essentials_init` returns an error on an older Bash before it sources files that use 5.3 syntax. Standalone examples are under `examples/`.
 
 ## Overview
 
@@ -25,7 +25,7 @@ Calls, flags, and defaults are in the linked README.
 
 ## Implement
 
-Declare `essentials_config` in the same scope that loads essentials. Features read it through a nameref. `SCRIPTINFO_DIR`, `SCRIPTINFO_NAME`, and `SCRIPTINFO_VERSION` are required. Other keys are optional; each feature README lists its own.
+Declare `essentials_config` in the same scope that loads essentials. Features read it through a nameref. Unset `ESSENTIALS_MODULES` loads every module. An empty value loads the logger only. `SCRIPTINFO_DIR`, `SCRIPTINFO_NAME`, and `SCRIPTINFO_VERSION` are required when `scriptInfo` is in that closure. The same closure and the same config is a no-op. A failed init is not resumed. Other keys are optional; each feature README lists its own.
 
 ```bash
 declare -A essentials_config=(

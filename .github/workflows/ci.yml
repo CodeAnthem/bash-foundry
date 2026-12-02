@@ -28,13 +28,26 @@ jobs:
         run: echo "${HOME}/.cache/bash-foundry/tools/bash-5.3.0/bin" >> "$GITHUB_PATH"
       - name: bash version
         run: bash -c '[[ "$(printf "%s.%s.%s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}")" == 5.3.0 ]]'
+      # GitHub expressions do not short-circuit: an empty string is falsy, so
+      # `event == pull_request && '' || secret` yields the secret for every event.
       # pull_request, including a fork, gets no private credential. A push to
       # this repository may receive the read-only deploy key while bash-probe
       # is private. The key is not the job GITHUB_TOKEN and is not put in a URL.
       # Once bash-probe is public, delete BASHPROBE_DEPLOY_KEY.
+      - name: private credential
+        env:
+          BASHPROBE_DEPLOY_KEY: ${{ github.event_name != 'pull_request' && secrets.BASHPROBE_DEPLOY_KEY || '' }}
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            [[ -z "${BASHPROBE_DEPLOY_KEY}" ]] || { printf '%s\n' 'pull_request received a private credential' >&2; exit 1; }
+            printf '%s\n' 'pull_request credential empty'
+          else
+            [[ -n "${BASHPROBE_DEPLOY_KEY}" ]] || { printf '%s\n' 'trusted event has no BashProbe credential' >&2; exit 1; }
+            printf '%s\n' 'trusted event has the BashProbe credential'
+          fi
       - name: selftest
         env:
-          BASHPROBE_DEPLOY_KEY: ${{ github.event_name == 'pull_request' && '' || secrets.BASHPROBE_DEPLOY_KEY }}
+          BASHPROBE_DEPLOY_KEY: ${{ github.event_name != 'pull_request' && secrets.BASHPROBE_DEPLOY_KEY || '' }}
         run: bash dev/selftest.sh
       - name: fail log
         if: failure()

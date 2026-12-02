@@ -8,7 +8,7 @@ source "${root}/src/essentials.sh"
 declare -A essentials_config=(
     [SCRIPTINFO_DIR]="${root}"
     [SCRIPTINFO_NAME]="chrome-example"
-    [SCRIPTINFO_VERSION]="0.1.0"
+    [SCRIPTINFO_VERSION]="0.2.0"
     [ESSENTIALS_MODULES]="chrome"
     [ROOTREEXEC_ROOT]=false
     [TRAP_PRESETS]=false

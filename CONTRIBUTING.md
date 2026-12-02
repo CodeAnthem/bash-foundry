@@ -1,18 +1,16 @@
 # Contributing
 
-Bash 5.3 or newer is required. Bash 5.2 parses `dev/selftest.sh` and `essentials.sh` far enough to print the version error, then stops.
+Verified interpreter: Bash 5.3.0. Bash 5.3.20 has not been executed and is not a support claim. Bash 5.2 and older are unsupported: `essentials_init` returns before it sources 5.3 syntax.
 
-BashProbe runs the tests. For a local tree set `BASHPROBE_LOCAL` to that checkout. CI refuses that variable. CI builds the signed Bash 5.3.0 pin and fetches `BASHPROBE_SHA` with no credential.
+Runtime commands are Bash 5.3, `mkdir`, `rm`, `chmod`, `dirname`, GNU `stat`, `sort`, `mapfile`, `flock`, `cat`, `head`, and `tail`. `sessionDir` also reads `/dev/urandom`. `stty`, `dd`, `tput`, `sudo`, `mkfifo`, `mv`, `sleep`, and `kill` are used only when that feature runs. Nix is not required. BashProbe is not a runtime dependency.
 
 ```bash
-export BASHPROBE_LOCAL=/path/to/bash-probe
-bash dev/tools.sh
-bash dev/selftest.sh
 bash dev/shellcheck.sh
+bash dev/selftest.sh
 ```
 
-`dev/tools.sh` downloads ShellCheck 0.11.0 on Linux x86_64 and checks `dev/pins.sh`. On another platform, install that version and set `SHELLCHECK_BIN`. After that, the checks do not use the network.
+`dev/selftest.sh` fetches the BashProbe commit in `dev/pins.sh` with no credential, or uses `BASHPROBE_LOCAL` when that checkout has the same tree. CI refuses `BASHPROBE_LOCAL`. `bash dev/tools.sh bash-5.3.0` builds the signed Bash used by CI.
 
-Versions are in `VERSION`. Tags look like `v0.1.0` and are not moved. Before 1.0.0, a breaking change is allowed only in a minor version and must be described in `CHANGELOG.md`.
+Versions are in `VERSION`. The release workflow checks out that exact commit and runs `shellcheck` and `selftest`, the same required checks as a pull request, before it may publish. Tags look like `v0.2.0` and are not moved. Before 1.0.0, a breaking change is allowed only in a minor version and must be described in `CHANGELOG.md`. The LOC badge counts `src/**/*.sh` on `main` and on manual dispatch. It does not run on pull requests.
 
 Do not commit `.cache/` or a fail log.

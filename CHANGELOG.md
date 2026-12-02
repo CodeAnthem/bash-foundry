@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-Not a release. Behaviour since 0.1.0:
+## 0.2.0
+
+Behaviour since 0.1.0:
 
 - The loader is `src/essentials.sh`. `ESSENTIALS_MODULES` selects a closure. `logger` is always loaded. An empty list loads the logger only. A failed init is not resumed.
 - A session directory is deleted only when its owner file proves the creator is gone. The lock stays open across `exec`. An absent `/proc` entry is not proof.
@@ -10,6 +12,7 @@ Not a release. Behaviour since 0.1.0:
 - `RUNTIME_MODE` stays `700` and cannot be group or other writable. A stale session whose directory or owner file is group or other writable is kept.
 - `trapRequestExit` exits after the signal hooks and the previous handler. Terminal cleanup is registered when the guard or the chrome frame starts, including when presets are off.
 - `taskOnInt` does not exit by itself. `taskCancel` returns 0 when no task is open.
+- Development scripts pin the BashProbe v0.3.0 candidate `da6ff0847e3743c0ede498e9b01d51b39638bee3` for this review. The published v0.2.0 tag replaces that pin with the published Probe release commit. CI fetches it with no credential and refuses `BASHPROBE_LOCAL`.
 
 ## 0.1.0
 

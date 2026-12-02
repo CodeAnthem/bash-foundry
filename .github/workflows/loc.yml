@@ -1,0 +1,35 @@
+name: loc
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images
+  cancel-in-progress: true
+
+jobs:
+  badge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Count src shell files
+        uses: CodeAnthem/GHA-LoC-Badge@2447899fb1cf9fa092c09a94006a3508b4d4d911
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          directory: src
+          badge: loc.svg
+          patterns: "**/*.sh"
+          badge_label: lines of code
+          badge_branch: images

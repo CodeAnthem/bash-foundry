@@ -1,8 +1,25 @@
 # BashFoundry
 
+[![lines of code](https://raw.githubusercontent.com/CodeAnthem/bash-foundry/images/loc.svg)](https://github.com/CodeAnthem/bash-foundry)
+[![CI](https://github.com/CodeAnthem/bash-foundry/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeAnthem/bash-foundry/actions/workflows/ci.yml)
+[![latest release](https://img.shields.io/github/v/release/CodeAnthem/bash-foundry)](https://github.com/CodeAnthem/bash-foundry/releases/latest)
+[![Bash](https://img.shields.io/badge/Bash-shell-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
+[![last commit](https://img.shields.io/github/last-commit/CodeAnthem/bash-foundry)](https://github.com/CodeAnthem/bash-foundry/commits/main)
+[![MIT](https://img.shields.io/github/license/CodeAnthem/bash-foundry)](LICENSE)
+
 Shared runtime for a Bash program: events, logging, script identity, and a terminal UI. The loader is `src/essentials.sh` and the public functions are still `essentials_*`.
 
-Requires Bash 5.3 or newer. `essentials_init` returns an error on an older Bash before it sources files that use 5.3 syntax. Standalone examples are under `examples/`.
+## Compatibility
+
+| Bash | Result |
+|------|--------|
+| 5.3.0 | Verified. Required check `selftest`, with `shellcheck` beside it |
+| 5.3.20 | Unverified. Not executed, and not a support claim |
+| 5.2 and older | Unsupported. `essentials_init` returns before it sources 5.3 syntax |
+
+Nix is not required. Running a program needs Bash 5.3 and the commands named in [CONTRIBUTING.md](CONTRIBUTING.md). BashProbe is a development dependency only. `essentials_init` does not load it.
+
+Standalone examples are under `examples/`.
 
 ## Overview
 
@@ -23,22 +40,46 @@ Requires Bash 5.3 or newer. `essentials_init` returns an error on an older Bash 
 
 Calls, flags, and defaults are in the linked README.
 
-## Implement
+## Modules
 
-Declare `essentials_config` in the same scope that loads essentials. Features read it through a nameref. Unset `ESSENTIALS_MODULES` loads every module. An empty value loads the logger only. `SCRIPTINFO_DIR`, `SCRIPTINFO_NAME`, and `SCRIPTINFO_VERSION` are required when `scriptInfo` is in that closure. The same closure and the same config is a no-op. A failed init is not resumed. Other keys are optional; each feature README lists its own.
+Unset `ESSENTIALS_MODULES` loads every module. An empty value loads the logger only. A set value loads those names and the modules they depend on, and nothing else. An unknown name fails init. A module that was not selected does not run its init.
+
+The closure is fixed on the first successful init. The same closure and the same config is a no-op. A failed init is not resumed, and a later call does not try a different list.
+
+## Initialization
+
+Declare `essentials_config` in the same scope that loads essentials. Features read it through a nameref. `SCRIPTINFO_DIR`, `SCRIPTINFO_NAME`, and `SCRIPTINFO_VERSION` are required when `scriptInfo` is in that closure.
 
 ```bash
 declare -A essentials_config=(
+    [ESSENTIALS_MODULES]="logger trapBridge"
     [SCRIPTINFO_DIR]="${script_dir}"
     [SCRIPTINFO_NAME]="Example"
-    [SCRIPTINFO_VERSION]="0.1.0"
+    [SCRIPTINFO_VERSION]="0.2.0"
+    [LOG_ROOT]="${TMPDIR:-/tmp}/example-logs"
 )
 
 source /path/to/src/essentials.sh
-essentials_init
+essentials_init || exit 1
 ```
 
-Feature init shares `__ESSENTIALS_INIT`. A feature starts with `_essentials_init_isDone <name> && return 0` and calls `_essentials_init_mark <name>` after init succeeds. `rootReexec` marks before its early returns, so a second source does not walk the sudo path again. `bashVersion_check` stays callable after its init is marked.
+Feature init shares `__ESSENTIALS_INIT`. A feature starts with `_essentials_init_isDone <name> && return 0` and calls `_essentials_init_mark <name>` after init succeeds.
+
+## Logging
+
+The logger is always part of the closure. File logs are private regular files under `LOG_ROOT`. Append writes the descriptor that was validated and does not recreate a missing file. A fifo, directory, or symlink is rejected before it is opened. `LOG_PURGE=true` deletes only eligible private `*.log` files and does not keep the deleted inode as the next file's identity. An existing mode-644 log is refused, not chmodded, and not deleted. An untrusted log directory is refused, not adopted, and not deleted. Replace that directory, or tighten it yourself, before pointing `LOG_ROOT` at it.
+
+## Terminal
+
+Terminal cleanup is registered when the guard or the chrome frame starts. It does not wait for `TRAP_PRESETS`. Presets still run after that cleanup when they are on. TSTP is not installed until something requires it.
+
+## Termination
+
+`taskOnInt` cancels the open task and returns. It does not exit and it does not call `trapRequestExit`. The application owns the exit status. A program that wants the usual interrupt result calls `trapRequestExit 130` from its own handler after its own cleanup.
+
+## Implement
+
+Other keys are optional. Each feature README lists its own. `rootReexec` marks before its early returns, so a second source does not walk the sudo path again. `bashVersion_check` stays callable after its init is marked.
 
 | Keys | Owner |
 |------|-------|
@@ -67,4 +108,4 @@ bash dev/selftest.sh
 bash dev/shellcheck.sh
 ```
 
-`dev/selftest.sh` needs the BashProbe commit in `dev/pins.sh`. Set `BASHPROBE_LOCAL` to a local checkout for an unpublished experiment. CI refuses that variable, builds the signed Bash 5.3.0, and fetches the pinned commit with no credential.
+`dev/selftest.sh` needs the BashProbe commit in `dev/pins.sh`. This release candidate pins the Probe v0.3.0 candidate by SHA. The published Foundry release replaces that pin with the published Probe commit before it is tagged. Set `BASHPROBE_LOCAL` to a checkout of that same tree for a local run. CI refuses that variable, builds the signed Bash 5.3.0, and fetches the pinned commit with no credential.

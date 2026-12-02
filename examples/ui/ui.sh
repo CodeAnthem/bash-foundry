@@ -8,7 +8,7 @@ source "${root}/src/essentials.sh"
 declare -A essentials_config=(
     [SCRIPTINFO_DIR]="${root}"
     [SCRIPTINFO_NAME]="ui-example"
-    [SCRIPTINFO_VERSION]="0.1.0"
+    [SCRIPTINFO_VERSION]="0.2.0"
     [ESSENTIALS_MODULES]="ui"
     [ROOTREEXEC_ROOT]=false
     [UI_MODE]=plain

@@ -27,6 +27,12 @@ suite_tty() {
 
     essentials_test_load ttyHandler
 
+    if declare -f trapRegister >/dev/null; then
+        bts_pass "ttyHandler load includes trapBridge"
+    else
+        bts_fail "ttyHandler load did not include trapBridge"
+    fi
+
     if [[ "${__TTY_GUARD:-0}" == "0" ]]; then
         bts_pass "guard off on load"
     else

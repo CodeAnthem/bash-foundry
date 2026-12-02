@@ -67,4 +67,4 @@ bash dev/selftest.sh
 bash dev/shellcheck.sh
 ```
 
-`dev/selftest.sh` needs the BashProbe commit in `dev/pins.sh`. Set `BASHPROBE_LOCAL` to a local checkout for an unpublished experiment. CI refuses that variable, builds the signed Bash 5.3.0, and fetches the pinned commit. Pull requests fetch with no credential. A push may use a read-only deploy key while BashProbe is private; delete that secret once the repository is public.
+`dev/selftest.sh` needs the BashProbe commit in `dev/pins.sh`. Set `BASHPROBE_LOCAL` to a local checkout for an unpublished experiment. CI refuses that variable, builds the signed Bash 5.3.0, and fetches the pinned commit with no credential.

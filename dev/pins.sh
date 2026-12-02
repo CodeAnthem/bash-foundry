@@ -12,7 +12,7 @@ SHELLCHECK_SHA256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e2271
 # GNU bash-5.3.tar.gz from ftp.gnu.org.
 # The .sig is a good signature by Chet Ramey <chet@cwru.edu>,
 # DSA fingerprint 7C01 35FB 088A AF6C 66C6 50B9 BB58 69F0 64EA 74AB.
-# Public key: dev/gnu-bash-maintainer.asc, exported from the GNU keyring
+# Public key: dev/compatibility/gnu-bash-maintainer.asc, exported from the GNU keyring
 # (sha256 4ca09b53f83528ed6b73d2e212f03f659fedc7e16da6369f0ae7b6da5c0acf82).
 # GnuPG reports the key as uncertified because this machine has no ownertrust
 # path. The signature itself is good.

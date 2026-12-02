@@ -53,7 +53,7 @@ _dev_verify_bash_sig() {
     }
     mkdir -p "$home"
     chmod 700 "$home"
-    gpg --batch --quiet --homedir "$home" --import "${_DEV_DIR}/gnu-bash-maintainer.asc"
+    gpg --batch --quiet --homedir "$home" --import "${_DEV_DIR}/compatibility/gnu-bash-maintainer.asc"
     gpg --batch --quiet --homedir "$home" --verify "$sig" "$arc"
 }
 

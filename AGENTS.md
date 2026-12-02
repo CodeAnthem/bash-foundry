@@ -1,6 +1,6 @@
 # Agent notes
 
-BashFoundry is the Bash 5.3 runtime loaded by `essentials.sh`. Public names stay `essentials_*`. The caller owns `essentials_config`.
+BashFoundry is the Bash 5.3 runtime loaded by `src/essentials.sh`. Public names stay `essentials_*`. The caller owns `essentials_config`.
 
 - Read the feature README before calling or changing that feature. Do not duplicate a check the feature already makes.
 - Keep work in the current shell. Capture our functions with `${ command; }`, not `$(command)`.

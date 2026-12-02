@@ -9,4 +9,4 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=tools.sh
 source "${ROOT}/dev/tools.sh"
 dev_tools_bashprobe
-exec bash "$BASHPROBE_MAIN" "$ROOT" "$@"
+exec bash "$BASHPROBE_MAIN" "${ROOT}/tests" "$@"

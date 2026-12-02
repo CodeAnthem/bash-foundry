@@ -105,36 +105,49 @@ _essentials_logger_fd_private() {
 }
 
 # Open an existing path once and validate that descriptor. Never creates.
-# An inode that changed, or that is not the one first accepted, is rejected
-# and left in place. Append writes that inode through /proc, not the path.
-_essentials_logger_open_private() {
+# Does not record or consult the registered-scope identity.
+_essentials_logger_open_checked() {
     local path="$1" how="$2"
     local -n _lg_fd_out="$3"
-    local opened="" before="" after=""
+    local checked="" before="" after=""
     [[ "$how" == append || "$how" == read ]] || return 1
-    if ! declare -p __LOGGER_FILE_INODE >/dev/null 2>&1; then
-        declare -gA __LOGGER_FILE_INODE=()
-    fi
     _essentials_logger_path_regular "$path" || return 1
     before="$(stat -c '%i' -- "$path" 2>/dev/null)" || return 1
-    { exec {opened}<"$path"; } 2>/dev/null || return 1
-    after="$(stat -L -c '%i' -- "/proc/self/fd/${opened}" 2>/dev/null)" || {
-        exec {opened}<&-
+    { exec {checked}<"$path"; } 2>/dev/null || return 1
+    after="$(stat -L -c '%i' -- "/proc/self/fd/${checked}" 2>/dev/null)" || {
+        exec {checked}<&-
         return 1
     }
     if [[ "$after" != "$before" ]]; then
+        exec {checked}<&-
+        return 1
+    fi
+    if ! _essentials_logger_fd_private "$checked" "$path"; then
+        exec {checked}<&-
+        return 1
+    fi
+    _lg_fd_out="$checked"
+}
+
+# Registered scopes keep the inode first accepted. A different inode is
+# rejected and left in place. Append writes that inode through /proc.
+_essentials_logger_open_private() {
+    local path="$1" how="$2"
+    local -n _lg_fd_out="$3"
+    local opened="" ino=""
+    if ! declare -p __LOGGER_FILE_INODE >/dev/null 2>&1; then
+        declare -gA __LOGGER_FILE_INODE=()
+    fi
+    _essentials_logger_open_checked "$path" "$how" opened || return 1
+    ino="$(stat -L -c '%i' -- "/proc/self/fd/${opened}" 2>/dev/null)" || {
+        exec {opened}<&-
+        return 1
+    }
+    if [[ -n "${__LOGGER_FILE_INODE[$path]:-}" && "${__LOGGER_FILE_INODE[$path]}" != "$ino" ]]; then
         exec {opened}<&-
         return 1
     fi
-    if ! _essentials_logger_fd_private "$opened" "$path"; then
-        exec {opened}<&-
-        return 1
-    fi
-    if [[ -n "${__LOGGER_FILE_INODE[$path]:-}" && "${__LOGGER_FILE_INODE[$path]}" != "$after" ]]; then
-        exec {opened}<&-
-        return 1
-    fi
-    __LOGGER_FILE_INODE[$path]="$after"
+    __LOGGER_FILE_INODE[$path]="$ino"
     _lg_fd_out="$opened"
 }
 
@@ -175,7 +188,7 @@ _essentials_logger_purge() {
         name="${path##*/}"
         [[ "$name" == *.log ]] || continue
         fd=""
-        _essentials_logger_open_private "$path" read fd || continue
+        _essentials_logger_open_checked "$path" read fd || continue
         if ! flock -n "$fd"; then
             exec {fd}<&-
             continue
@@ -189,6 +202,9 @@ _essentials_logger_purge() {
             && (( (8#$perm & 8#077) == 0 )) \
             && [[ "$(stat -c '%i' -- "$path" 2>/dev/null)" == "$ino" ]]; then
             rm -f -- "$path" || true
+            if [[ ! -e "$path" && ! -L "$path" ]]; then
+                unset -v '__LOGGER_FILE_INODE[$path]'
+            fi
         fi
         exec {fd}<&-
     done

@@ -5,7 +5,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/../support/testEnvironment.sh"
 
 suite_logger_secure() {
-    local rc root
+    local rc root old_all="" old_compose=""
 
     rc=0
     bash -c '
@@ -259,6 +259,51 @@ exit 0
         bts_pass "a replaced log is neither read, appended, nor deleted"
     else
         bts_fail "replacement rc=$rc"
+    fi
+    rm -rf "$root"
+
+    rc=0
+    root=$(mktemp -d)
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[LOG_ROOT]="$2"
+essentials_config[LOG_PURGE]=true
+essentials_test_load logger
+logger_scopeAppend "first" all
+[[ -f "$2/all.log" && -f "$2/compose.log" ]] || exit 1
+exit 0
+' _lg_purge1 "$_ESSENTIALS_ROOT" "$root" || rc=$?
+    [[ "$rc" -eq 0 ]] || bts_fail "first purge logger rc=$rc"
+    if [[ "$rc" -eq 0 ]]; then
+        exec {pin_all}<"$root/all.log"
+        exec {pin_compose}<"$root/compose.log"
+        old_all="$(stat -L -c '%i' -- "/proc/self/fd/${pin_all}")"
+        old_compose="$(stat -L -c '%i' -- "/proc/self/fd/${pin_compose}")"
+        rc=0
+        bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[LOG_ROOT]="$2"
+essentials_config[LOG_PURGE]=true
+essentials_test_load logger
+logger_scopeAppend "second" all
+[[ "$(grep -c second "$2/all.log")" == 1 ]] || exit 1
+[[ "$(grep -c first "$2/all.log" || true)" == 0 ]] || exit 2
+[[ -f "$2/compose.log" ]] || exit 3
+[[ "$(stat -c %i "$2/all.log")" != "$3" ]] || exit 4
+[[ "$(stat -c %i "$2/compose.log")" != "$4" ]] || exit 5
+exit 0
+' _lg_purge2 "$_ESSENTIALS_ROOT" "$root" "$old_all" "$old_compose" || rc=$?
+        exec {pin_all}<&-
+        exec {pin_compose}<&-
+        if [[ "$rc" -eq 0 ]]; then
+            bts_pass "a second purge creates all.log and compose.log with new inodes"
+        else
+            bts_fail "second purge rc=$rc"
+        fi
     fi
     rm -rf "$root"
 

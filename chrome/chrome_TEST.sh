@@ -69,6 +69,7 @@ exec 3>&1
 out=$(mktemp)
 exec {fd}>"$out"
 __CHROME_TTY=$fd
+__CHROME_TEE_TRACE=1
 __CHROME_ON=1
 _chrome_termSize() { __CHROME_LINES=8; __CHROME_COLS=40; _chrome_layoutRows; }
 _chrome_captureStdout() { return 0; }
@@ -78,8 +79,9 @@ printf "label: " >&2
 _chrome_sync
 [[ "$(<"$out")" == "label: " ]] || { echo >&3 "partial not forwarded: $(printf %q "$(<"$out")")"; exit 2; }
 [[ ! -s "$__CHROME_HIST_PATH" ]] || { echo >&3 "partial recorded early"; exit 3; }
-    [[ "$(<"${__CHROME_HIST_PATH}.partial")" == "label: " ]] || {
-        echo >&3 "partial not mirrored got=$(printf '%q' "$(<"${__CHROME_HIST_PATH}.partial")") path=$(printf '%q' "$__CHROME_HIST_PATH")"
+    got=$(<"${__CHROME_HIST_PATH}.partial")
+    [[ "$got" == "label: " ]] || {
+        echo >&3 "partial not mirrored got=$(printf %q "$got") hex=$(printf %s "$got" | od -An -tx1 | tr -cd 0-9a-f) trace=$(printf %q "$(<"${__CHROME_HIST_PATH}.trace")")"
         exit 12
     }
 printf "Yes\n" >&2

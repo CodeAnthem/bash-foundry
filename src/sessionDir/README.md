@@ -9,7 +9,7 @@ Per-session scratch directory with named subdirs. Purge is explicit.
 
 Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
 
-Init creates `${RUNTIME_BASE}/${RUNTIME_PREFIX}_${timestamp}_$$` (mode `RUNTIME_MODE`) and any `RUNTIME_SUBDIRS`. Later calls can add more. Capture paths with `${ runtime_getDir; }`.
+Init creates `${RUNTIME_BASE}/${RUNTIME_PREFIX}_${timestamp}_$$_${8 hex}` (mode `RUNTIME_MODE`) and any `RUNTIME_SUBDIRS`. The owner file stays locked for the life of the process, including across `exec`. Later calls can add more subdirectories. Capture paths with `${ runtime_getDir; }`.
 
 This feature does not register events. Hook `runtime_purge` / `runtime_purgeAll` from `exitClean` / `exitError` in the caller.
 
@@ -19,11 +19,11 @@ Keys this feature reads from `essentials_config` (defaults from source). Map is 
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `RUNTIME_BASE` | `${TMPDIR:-/tmp}` | Parent directory. Must be writable by this user |
+| `RUNTIME_BASE` | `${TMPDIR:-/tmp}` | Existing parent. Owned by this user and not group/other-writable, or sticky (for example `/tmp`). Symlink components are refused. The base is not chmodded or deleted |
 | `RUNTIME_PREFIX` | `essentials` | Directory-name prefix |
 | `RUNTIME_SUBDIRS` | empty | Space-separated subdirs created on init |
 | `RUNTIME_MODE` | `700` | `chmod` for the session dir and subdirs (octal) |
-| `RUNTIME_PURGE_STALE` | `false` | `true` deletes `${base}/${prefix}_*` before creating this session |
+| `RUNTIME_PURGE_STALE` | `false` | `true` or `false` only. `true` deletes a direct child of the new name pattern when its owner file proves the creator is gone. An absent `/proc` entry is not proof. An inherited lock delays deletion |
 
 Names are lowercased and sanitized to `[a-z0-9._-]`.
 

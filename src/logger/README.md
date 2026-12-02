@@ -19,8 +19,8 @@ Keys this feature reads from `essentials_config` (defaults from source). Map is 
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `LOG_ROOT` | `/tmp/logs` | Directory for scope files |
-| `LOG_PURGE` | `false` | Any value other than `false` deletes `*.log` there on init, when the directory already exists |
+| `LOG_ROOT` | `${TMPDIR:-/tmp}/bash-foundry-logs-${EUID}` | Directory for scope files. Must be owned by this user. Another owner's directory is refused, not adopted |
+| `LOG_PURGE` | `false` | `true` or `false` only. `true` deletes private regular files when this process can take the directory lock exclusively. A live logger holds that lock and is not purged |
 | `LOG_MINLEVEL` | `info` | Lowest severity that still writes. `error` and `fatal` always write |
 | `LOG_STDERRLEVEL` | `warn` | This severity and higher go to stderr; lower go to stdout |
 | `LOG_INDENT` | `0` | Spaces prepended to console labels. Fixed at init |

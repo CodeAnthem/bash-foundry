@@ -27,10 +27,12 @@ _essentials_logger_compose_section() {
         "--------------------------------------------------------------------------------" \
         "${__LOGGER_SCOPE_TITLES[$scope]:-$scope}" \
         "--------------------------------------------------------------------------------"
-    if [[ -s "$path" ]]; then
+    if _essentials_logger_file_ok "$path" && [[ -s "$path" ]]; then
         cat -- "$path"
-    else
+    elif _essentials_logger_file_ok "$path"; then
         printf '%s\n' "(empty)"
+    else
+        printf '%s\n' "(unavailable)"
     fi
 }
 
@@ -41,21 +43,26 @@ logger_compose() {
 
     local composeFile="${__LOGGER_SCOPE_PATHS[internal_compose]:-}"
     [[ -n "$composeFile" ]] || { echo "[ERROR] - [Logger] - Compose file not found" >&2; return 1; }
+    [[ "${__ESSENTIALS_LOG_CONSOLE_ONLY:-0}" == 1 ]] && return 0
+    _essentials_logger_file_ok "$composeFile" || {
+        echo "[ERROR] - [Logger] - Compose file failed the identity check" >&2
+        return 1
+    }
 
-    {
-        if [[ ! -s "$composeFile" ]]; then
-            printf '%s\n' "================================================================================"
-            printf '%s\n' " $title"
-            printf '%s\n' "================================================================================"
-        fi
-
-        local scope
-        for scope in "$@"; do
-            [[ "$scope" == "internal_compose" ]] && continue
-            logger_scopeExists "$scope" || continue
-            _essentials_logger_compose_section "$scope"
-        done
-    } >>"$composeFile"
+    local body="" section="" scope=""
+    if [[ ! -s "$composeFile" ]]; then
+        printf -v body '%s\n%s\n%s\n' \
+            "================================================================================" \
+            " $title" \
+            "================================================================================"
+    fi
+    for scope in "$@"; do
+        [[ "$scope" == "internal_compose" ]] && continue
+        logger_scopeExists "$scope" || continue
+        section="$(_essentials_logger_compose_section "$scope")" || return 1
+        body+="${section}"$'\n'
+    done
+    _essentials_logger_append_text "$composeFile" "$body"
 }
 
 logger_composeRead() {

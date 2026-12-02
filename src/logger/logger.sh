@@ -30,7 +30,7 @@ _essentials_logger_init() {
     # shellcheck source=./logger_scopes.sh
     _loadEssential "logger/logger_scopes.sh"
     _essentials_logger_scopes_init \
-        "${config[LOG_ROOT]:-/tmp/logs}" \
+        "${config[LOG_ROOT]:-${TMPDIR:-/tmp}/bash-foundry-logs-${EUID}}" \
         "${config[LOG_PURGE]:-false}" || return 1
 
     # shellcheck source=./logger_compose.sh

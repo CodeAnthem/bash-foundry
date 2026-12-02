@@ -7,7 +7,7 @@ Re-exec this process as root via `sudo` when configured.
 
 ## Use
 
-No public function. On source: if `EUID` is 0, or `ROOTREEXEC_ROOT` is not `true`, init returns. Otherwise it `exec`s `sudo` and does not return. Bootstrap lives in the [parent README](../README.md).
+No public function. On source: if `EUID` is 0, or `ROOTREEXEC_ROOT` is not `true`, init returns. Otherwise logging stays on the console and the process `exec`s `sudo -- bash -- "$ROOTREEXEC_SCRIPT"`. Preserved names must be identifiers. Bootstrap lives in the [parent README](../README.md).
 
 ### Config
 

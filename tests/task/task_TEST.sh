@@ -27,6 +27,14 @@ suite_task() {
 
     essentials_test_load task
 
+    rc=0
+    taskCancel || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+        bts_pass "taskCancel with no task returns 0"
+    else
+        bts_fail "idle taskCancel rc=$rc"
+    fi
+
     tmp=$(mktemp)
     {
         taskStart "work"

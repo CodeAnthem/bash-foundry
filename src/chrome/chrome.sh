@@ -88,10 +88,7 @@ _essentials_chrome_init() {
     _loadEssential "chrome/chrome_hist.sh"
     _chrome_barsInit
 
-    if declare -f eventRegister &>/dev/null; then
-        eventRegister exit chrome_end "${__CHROME_EXIT_PRIORITY}" || return 1
-    fi
-
+    # chrome_end is registered by chrome_begin, before the alt screen.
     _essentials_init_mark chrome
 }
 
@@ -177,6 +174,21 @@ chrome_begin() {
         return $?
     }
     _chrome_openTty || return 0
+    if ! declare -f trapRegister >/dev/null; then
+        _chrome_closeTty
+        return 1
+    fi
+    if ! trapRegister EXIT chrome_end "${__CHROME_EXIT_PRIORITY:-5}"; then
+        _chrome_closeTty
+        return 1
+    fi
+    if [[ "${__TTY_ALLOW_SUSPEND:-false}" == false ]] && declare -f _tty_onSuspend >/dev/null; then
+        if ! trapRegister TSTP _tty_onSuspend; then
+            trapUnregister EXIT chrome_end || true
+            _chrome_closeTty
+            return 1
+        fi
+    fi
     (( $# > 0 )) && chrome_setSubtitle "$1"
     __CHROME_SCROLL=0
     __CHROME_ON=1
@@ -186,9 +198,7 @@ chrome_begin() {
     _chrome_region
     _chrome_parkHome
     if ! _chrome_histStart; then
-        _chrome_leave
-        _chrome_closeTty
-        __CHROME_ON=0
+        chrome_end
         return 1
     fi
     _chrome_winchOn

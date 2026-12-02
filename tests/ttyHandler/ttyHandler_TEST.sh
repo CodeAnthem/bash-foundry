@@ -129,22 +129,22 @@ suite_tty() {
             [[ "$f" == tty_restore ]] && found=1
         done
     fi
-    if (( found )); then
-        bts_pass "tty_restore registered on exit"
+    if (( found == 0 )); then
+        bts_pass "init does not register tty_restore"
     else
-        bts_fail "tty_restore missing from event bus"
+        bts_fail "tty_restore was registered before the guard"
     fi
 
     rc=0
     _tty_isolated '
 [[ "${__TTY_EXIT_PRIORITY}" == 7 ]] || exit 1
-eventHas exit || exit 1
-[[ "${ eventHookCount exit; }" -ge 1 ]] || exit 1
+if declare -f eventHas >/dev/null && eventHas exit; then exit 1; fi
+[[ -z "$(trap -p TSTP)" ]] || exit 1
 tty_restore
 [[ "${__TTY_GUARD}" == 0 ]]
 ' || rc=$?
     if (( rc == 0 )); then
-        bts_pass "init registers exit restore at TTY_EXIT_PRIORITY"
+        bts_pass "init leaves TSTP and exit restore unregistered"
     else
         bts_fail "exit hook rc=$rc err=$(printf '%q' "${__TTY_ISOLATED_ERR}")"
     fi
@@ -163,14 +163,11 @@ tty_restore
 
     bts_section "Suspend"
     rc=0
-    out=$(
-        trap 'printf "%s\n" HOOK' EXIT
-        _tty_onSuspend
-    ) || rc=$?
-    if [[ "$rc" -eq 148 && "$out" == HOOK ]]; then
-        bts_pass "suspend handler exits 148 and runs EXIT"
+    _tty_onSuspend || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+        bts_pass "suspend handler returns without exiting outside a dispatch"
     else
-        bts_fail "suspend handler rc=${rc} out='${out}'"
+        bts_fail "suspend handler rc=${rc}"
     fi
 
     rc=0
@@ -180,10 +177,10 @@ tty_restore
         essentials_test_load trapBridge
         essentials_config[TTY_ALLOW_SUSPEND]=false
         essentials_test_load ttyHandler
-        trap -p TSTP | grep -q _essentials_trapBridge_dispatch
+        [[ -z "$(trap -p TSTP)" ]]
     ' _tty_sus "$_ESSENTIALS_ROOT" || rc=$?
     if (( rc == 0 )); then
-        bts_pass "default installs the TSTP trap"
+        bts_pass "init does not install the TSTP trap"
     else
         bts_fail "default TSTP trap rc=${rc}"
     fi

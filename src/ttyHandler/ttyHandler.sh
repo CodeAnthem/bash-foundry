@@ -44,13 +44,7 @@ _essentials_tty_init() {
     # shellcheck source=./tty_presets.sh
     _loadEssential "ttyHandler/tty_presets.sh"
 
-    if declare -f eventRegister &>/dev/null; then
-        eventRegister exit tty_restore "${__TTY_EXIT_PRIORITY}" || return 1
-    fi
-    if [[ "$allow" == false ]] && declare -f trapRegister >/dev/null; then
-        trapRegister TSTP _tty_onSuspend || return 1
-    fi
-
+    # Cleanup is registered by tty_guardEnable, before the terminal changes.
     _essentials_init_mark ttyHandler
 }
 _essentials_tty_init || return 1

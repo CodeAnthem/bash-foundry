@@ -220,10 +220,10 @@ chrome_run
             [[ "$f" == chrome_end ]] && found=1
         done
     fi
-    if (( found )); then
-        bts_pass "chrome_end registered on exit"
+    if (( found == 0 )); then
+        bts_pass "init does not register chrome_end"
     else
-        bts_fail "chrome_end missing from event bus"
+        bts_fail "chrome_end was registered before chrome_begin"
     fi
 
     # --- Bars: row model ---

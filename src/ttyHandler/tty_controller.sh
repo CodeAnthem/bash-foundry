@@ -170,11 +170,28 @@ _tty_setPolicy() {
 tty_guardEnable() {
     [[ "${__TTY_GUARD:-0}" == "1" ]] && return 0
     tty_ok || return 0
-    __TTY_STTY="${ { stty -g; } 2>/dev/null </dev/tty || true; }"
-    [[ -n "${__TTY_STTY}" ]] || return 0
+    local snap=""
+    snap="$(stty -g </dev/tty 2>/dev/null || true)"
+    [[ -n "$snap" ]] || return 0
+    if ! declare -f trapRegister >/dev/null; then
+        return 1
+    fi
+    if ! trapRegister EXIT tty_restore "${__TTY_EXIT_PRIORITY:-10}"; then
+        return 1
+    fi
+    if [[ "${__TTY_ALLOW_SUSPEND:-false}" == false ]]; then
+        if ! trapRegister TSTP _tty_onSuspend; then
+            trapUnregister EXIT tty_restore || true
+            return 1
+        fi
+    fi
+    __TTY_STTY="$snap"
     __TTY_GUARD=1
     __TTY_DEPTH=0
-    _tty_setPolicy idle
+    if ! _tty_setPolicy idle; then
+        tty_restore
+        return 1
+    fi
 }
 
 # Ctrl+Z. Exit so the EXIT hooks restore the terminal. 148 is 128+SIGTSTP.
@@ -182,7 +199,10 @@ _tty_onSuspend() {
     if declare -f taskCancel >/dev/null; then
         taskCancel || true
     fi
-    exit 148
+    if declare -f trapRequestExit >/dev/null; then
+        trapRequestExit 148 || true
+    fi
+    return 0
 }
 
 # Restore the snapshot taken at tty_guardEnable. Idempotent. EXIT hook.

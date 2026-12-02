@@ -12,6 +12,20 @@ declare -gA __TH_INSTALLED=()
 declare -gA __TH_PREV=()
 declare -g __TRAP_LAST_EXIT_CODE=0
 declare -g __TH_OWNER=""
+declare -g __TH_EXIT_STATUS=""
+declare -g __TH_DISPATCHING=0
+declare -g __TH_DISPATCH_SIGNAL=""
+
+# Ask the dispatcher to exit after this signal's hooks and the previous handler.
+# Valid only during a non-EXIT dispatch. The first status wins.
+trapRequestExit() {
+    local status="${1:-}"
+    [[ "$status" =~ ^[0-9]+$ ]] || return 1
+    (( status <= 255 )) || return 1
+    [[ "${__TH_DISPATCHING}" == 1 && "${__TH_DISPATCH_SIGNAL}" != EXIT ]] || return 1
+    [[ -z "${__TH_EXIT_STATUS}" ]] && __TH_EXIT_STATUS="$status"
+    return 0
+}
 
 # Overwritten by trapBridge_presets.sh when that module is loaded.
 _essentials_trapBridge_onPresetExit() { return 0; }
@@ -67,6 +81,11 @@ _essentials_trapBridge_dispatch() {
         return 0
     fi
     [[ "$signal" == EXIT ]] && __TRAP_LAST_EXIT_CODE=$code
+    # A new signal starts clean. A status stored during this dispatch survives
+    # a failed hook and eventStop; it is not cleared when eventRun returns.
+    __TH_EXIT_STATUS=""
+    __TH_DISPATCHING=1
+    __TH_DISPATCH_SIGNAL="$signal"
 
     local event="trap.${signal}"
     if eventHas "$event"; then
@@ -78,6 +97,11 @@ _essentials_trapBridge_dispatch() {
     fi
 
     _essentials_trapBridge_chain "$signal"
+    local status="${__TH_EXIT_STATUS}"
+    __TH_DISPATCHING=0
+    if [[ -n "$status" && "$signal" != EXIT ]]; then
+        exit "$status"
+    fi
     return 0
 }
 

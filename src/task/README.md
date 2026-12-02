@@ -16,7 +16,7 @@ Call after essentials has loaded. Bootstrap lives in the [parent README](../READ
 |-----|---------|---------|
 | `TASK_LOG` | `true` | `taskOk`, `taskFail`, and `taskCancel` write that one finished line to the current logger scope. File only. Spinner frames are not written |
 
-INT: `trapRegister INT taskOnInt`. That cancels the line and exits 130. EXIT restores the TTY.
+INT: `trapRegister INT taskOnInt`. That cancels the line and asks the dispatcher to exit 130. `taskCancel` returns 0 when no task is open.
 
 ### API
 
@@ -29,7 +29,7 @@ INT: `trapRegister INT taskOnInt`. That cancels the line and exits 130. EXIT res
 | `taskCancel` | — | Drop the line, no OK/FAIL |
 | `taskIsOpen` | — | True when an in-progress task name is set |
 | `taskYield` / `taskResume` | — | Let other TTY output through; redraw |
-| `taskOnInt` | — | Cancel, newline, exit 130 |
+| `taskOnInt` | — | Cancel, newline, request exit 130. Does not exit by itself |
 
 ### Examples
 

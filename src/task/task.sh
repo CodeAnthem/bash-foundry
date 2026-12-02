@@ -217,7 +217,10 @@ taskCancel() {
         printf '\r\033[K' >&2
     fi
     _taskClear
-    [[ -n "$name" ]] && _taskLogFinal "[CANCEL] ${name}"
+    if [[ -n "$name" ]]; then
+        _taskLogFinal "[CANCEL] ${name}" || true
+    fi
+    return 0
 }
 
 # Finish the current task as success.
@@ -262,9 +265,10 @@ _taskOnSectionBegin() {
 
 # Cancel the task, then abort. EXIT restores the TTY. Register: trapRegister INT taskOnInt.
 taskOnInt() {
-    taskCancel
+    taskCancel || true
     printf '\n' >&2
-    exit 130
+    trapRequestExit 130 || true
+    return 0
 }
 
 _essentials_task_init || return 1

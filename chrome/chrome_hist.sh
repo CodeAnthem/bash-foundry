@@ -123,16 +123,21 @@ _chrome_tee() {
             case "$mark" in
                 "$__CHROME_MARK_SYNC")
                     pending="$head"
-                    # The parent runs as soon as the ack is readable. Publish the
-                    # partial line first, or a fast parent observes the empty file.
+                    # The parent reads the partial file as soon as the ack is
+                    # readable. Publish it first, then skip the rewrite below:
+                    # that rewrite truncates the file before filling it again.
                     _chrome_teePartial "$pending"
                     printf '1\n' >&"$ack"
+                    held=0
+                    continue
                     ;;
                 "$__CHROME_MARK_CLEAR")
                     _chrome_teeAdd "$__CHROME_MARK_CLEAR" 1
                     pending="$head"
                     _chrome_teePartial "$pending"
                     printf '1\n' >&"$ack"
+                    held=0
+                    continue
                     ;;
                 *)
                     printf '%s\n' "$mark" >&"$tty"

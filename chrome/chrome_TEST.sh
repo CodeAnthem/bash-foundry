@@ -78,7 +78,8 @@ printf "label: " >&2
 _chrome_sync
 [[ "$(<"$out")" == "label: " ]] || { echo >&3 "partial not forwarded: $(printf %q "$(<"$out")")"; exit 2; }
 [[ ! -s "$__CHROME_HIST_PATH" ]] || { echo >&3 "partial recorded early"; exit 3; }
-[[ "$(<"${__CHROME_HIST_PATH}.partial")" == "label: " ]] || { echo >&3 "partial not mirrored"; exit 12; }
+    got=$(<"${__CHROME_HIST_PATH}.partial")
+    [[ "$got" == "label: " ]] || { echo >&3 "partial not mirrored got=$(printf %q "$got")"; exit 12; }
 printf "Yes\n" >&2
 printf "\033[?25l  \033[7m 1. One \033[0m\n  2. Two\n" >&2
 printf "\033[2A  1. One\n\033[7m  2. Two \033[0m\n" >&2

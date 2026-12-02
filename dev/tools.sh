@@ -153,11 +153,7 @@ dev_tools_bashprobe() {
                 git -C "$dest" remote add origin "$BASHPROBE_REPO"
             fi
             if ! _dev_fetch_bashprobe "$dest"; then
-                if [[ -z "${BASHPROBE_DEPLOY_KEY:-}" && -z "${BASHPROBE_TOKEN:-}" ]]; then
-                    printf '%s\n' 'BashProbe fetch failed. While that repository is private, a trusted push can set BASHPROBE_DEPLOY_KEY (read-only) or BASHPROBE_TOKEN. Pull requests receive neither. GITHUB_TOKEN from another repository cannot read it.' >&2
-                else
-                    printf 'BashProbe fetch failed for %s\n' "$BASHPROBE_SHA" >&2
-                fi
+                printf 'BashProbe fetch failed for %s\n' "$BASHPROBE_SHA" >&2
                 return 1
             fi
             git -C "$dest" checkout --quiet FETCH_HEAD

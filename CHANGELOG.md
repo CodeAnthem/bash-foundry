@@ -1,29 +1,51 @@
 # Changelog
 
+Before 1.0.0, a minor version may change behavior. Those changes are under Migration. A patch stays compatible with the minor it fixes. A published tag stays on the commit it was given.
+
 ## Unreleased
 
 ## 0.2.0
 
-Behaviour since 0.1.0:
+### Added
 
-- The loader is `src/essentials.sh`. `ESSENTIALS_MODULES` selects a closure. `logger` is always loaded. An empty list loads the logger only. A failed init is not resumed.
-- A session directory is deleted only when its owner file proves the creator is gone. The lock stays open across `exec`. An absent `/proc` entry is not proof.
-- The log lock is held for the life of the logger. `LOG_PURGE=true` deletes only eligible private `*.log` files and does not delete another live instance. Purge does not record those files as scope identities. Missing log-root parents are created only under a trusted directory. A missing log is not recreated by append. A fifo, directory, or symlink is rejected before it is opened. Append writes the validated inode and does not delete a file whose inode changed. Before sudo, the announcement is written to stderr.
-- `RUNTIME_MODE` stays `700` and cannot be group or other writable. A stale session whose directory or owner file is group or other writable is kept.
-- `trapRequestExit` exits after the signal hooks and the previous handler. Terminal cleanup is registered when the guard or the chrome frame starts, including when presets are off.
-- `taskOnInt` does not exit by itself. `taskCancel` returns 0 when no task is open.
-- Development scripts pin published BashProbe v0.3.0 (`bbfbd9207084f075afc4057085cbfbccd55064a9`) and fetch it with no credential. `BASHPROBE_LOCAL` is refused in CI. CI builds Bash 5.3.0 from the signed pin.
+- The loader is `src/essentials.sh`. `ESSENTIALS_MODULES` chooses the modules for the run. The logger is always included. An empty list loads the logger only. An unknown name fails initialization.
+- Runnable programs under `examples/` for the UI, prompts, tasks, the console line, and the framed screen.
+
+### Changed
+
+- A scratch directory is removed only when its owner file shows that the process which created it has exited. The lock stays open across `exec`. A missing `/proc` entry is not treated as that proof.
+- The log lock is held for the life of the logger. `LOG_PURGE=true` deletes private `*.log` files it can lock, and does not delete a log another live logger holds.
+- Missing parents of `LOG_ROOT` are created only under a directory the process already trusts.
+- Append writes the file that was checked. It does not create a missing log, and it does not delete a file whose identity changed. A fifo, a directory, or a symlink is rejected before it is opened.
+- `RUNTIME_MODE` stays `700`. A mode writable by the group or by others is refused. A stale scratch directory or owner file in such a mode is left in place.
+- Terminal restoration is registered when the guard or the chrome frame starts, including when trap presets are off.
+- `trapRequestExit` finishes the current hooks and the previous handler, then exits.
+- `taskOnInt` cancels the open task and returns. `taskCancel` returns 0 when no task is open.
+- The announcement before a `sudo` restart is written to stderr.
+
+### Fixed
+
+- A second initialization with the same modules and the same configuration no longer clears the scratch directory.
+- Purge no longer keeps the inode of a file it just deleted as the identity of the next log.
+
+### Migration
+
+- Source `src/essentials.sh`. The loader is no longer `essentials.sh` at the repository root.
+- `ESSENTIALS_MODULES=""` means the logger only. Leave the key unset to load every module.
+- If an interrupt handler depended on `taskOnInt` to exit 130, call `trapRequestExit 130` after your own cleanup.
+- Point `LOG_ROOT` at a private directory. A mode-644 log, or a directory the process does not trust, is refused. The library does not chmod those files and does not delete them.
 
 ## 0.1.0
 
-First published release. The code comes from ThunderCast Essentials 3.0.0.
+### Added
 
-- `essentials_init` refuses Bash older than 5.3 before it sources later files. The configurable `BASHVERSION_*` check is unchanged: an unset major still does not add a second requirement.
-- A chrome sync publishes the pending partial line before it acks, and does not write that file again after the ack.
-- Development scripts pin BashProbe v0.2.0 (`cfe78164efcf1d09bd40ac5683a58c21516952e0`) and fetch it with no credential. `BASHPROBE_LOCAL` is refused in CI. CI builds Bash 5.3.0 from the signed pin.
-- Empty prompt fields are assigned `""`. The string `paste` and the `__PROMPT` key `cursor` are quoted where ShellCheck read them as variables. The values are unchanged.
-- Interactive demos are not in this release.
+- First release of the runtime: events, logging, script identity, and the terminal modules, entered through `essentials_init`.
 
-Public names are unchanged: `essentials.sh`, `essentials_init`, and `essentials_config`.
+### Changed
 
-Before 1.0.0, a minor version may change behaviour. The changelog will say so. Patch versions stay compatible. Tags are not moved.
+- `essentials_init` returns on Bash older than 5.3 before it loads later files. The separate `BASHVERSION_*` check is unchanged: an unset major still does not add a second requirement.
+- A chrome refresh writes a pending partial line before it acknowledges the update, and does not write that line again afterwards.
+
+### Migration
+
+- Bash 5.2 and older stop at `essentials_init`.

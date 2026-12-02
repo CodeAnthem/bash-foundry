@@ -8,13 +8,13 @@ Format toolkit: indent, color, rows, banner/section. Owns the screen events. Doe
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 Printers write stderr. Before a block that needs the current line, fire `ui.line.take`. `ui_section` fires `ui.section.begin` before it clears. Step hooks those; other features may too.
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

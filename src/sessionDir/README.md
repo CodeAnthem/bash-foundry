@@ -7,7 +7,7 @@ Per-session scratch directory with named subdirs. Purge is explicit.
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 Init creates `${RUNTIME_BASE}/${RUNTIME_PREFIX}_${timestamp}_$$_${8 hex}` (mode `RUNTIME_MODE`) and any `RUNTIME_SUBDIRS`. The owner file stays locked for the life of the process, including across `exec`. Later calls can add more subdirectories. Capture paths with `${ runtime_getDir; }`.
 
@@ -15,7 +15,7 @@ This feature does not register events. Hook `runtime_purge` / `runtime_purgeAll`
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

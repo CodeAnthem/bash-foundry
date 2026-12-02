@@ -7,11 +7,11 @@ Script directory, name, and version for the running program.
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Capture getters with `${ scriptInfo_get_name; }`.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Capture getters with `${ scriptInfo_get_name; }`.
 
 ### Config
 
-Keys this feature reads from `essentials_config`. All three are required; source has no defaults. Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config`. All three are required; source has no defaults. The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

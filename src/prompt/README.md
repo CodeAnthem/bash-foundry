@@ -10,13 +10,13 @@ One `prompt` command. Interaction only: no regex, trim, or wizard steps. TTY pol
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Do not capture `prompt`. The caller validates and decides what Back means. Empty multi-select is success — the caller enforces “at least N”.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Do not capture `prompt`. The caller validates and decides what Back means. Empty multi-select is success — the caller enforces “at least N”.
 
 `prompt` fires `ui.line.take` first so a CR widget can vacate. It does not name task. After a successful parse it runs `prompt.pre`, and after the question it runs `prompt.post`. Both are skipped while another `eventRun` is already on the stack. A hook failure does not fail the prompt. When [chrome](../chrome/README.md) is on: `chrome_repin` runs after stty, mouse reporting is off for cooked/hidden sessions, and the session end jumps the body back to the live tail (`chrome_follow`).
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

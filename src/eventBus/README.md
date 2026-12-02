@@ -7,7 +7,7 @@ Named events with priority-ordered hooks.
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Signal traps are [trapBridge](../trapBridge/README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Signal traps are [trapBridge](../trapBridge/README.md).
 
 Lower priority runs first. Same priority keeps registration order. A second `eventRegister` of the same `(name, func)` is a no-op. `return 1` is a failure, not “handled”.
 

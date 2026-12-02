@@ -8,7 +8,7 @@ Turns bash traps into events. Does not alias `trap`.
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 `trapRegister INT fn` creates event `trap.INT`, registers `fn`, and installs one dispatcher for INT. The hook’s `$1` is `$?` from when the trap fired. `trapRequestExit <status>` during that dispatch exits with the first status after the hooks and the previous handler. The last `trapUnregister` restores the previous trap (or the default). A later raw `trap` still last-wins.
 
@@ -20,7 +20,7 @@ Presets add EXIT lifecycle events. They do not install INT or TERM.
 |-----|---------|---------|
 | `TRAP_PRESETS` | `false` | `true` creates `exit` / `exitError` / `exitClean` and keeps an EXIT trap |
 
-Map is filled in the [parent README](../README.md).
+The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 ### API
 

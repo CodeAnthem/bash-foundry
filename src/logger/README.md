@@ -7,7 +7,7 @@ Leveled console, scoped log files, and a compose file that merges several scopes
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 A **scope** is a named log file under `LOG_ROOT`. `logger_scopeCreate` makes it current. Later `info` / `warn` / … with the default destination write there. Switch with `logger_scopeSet`. One scope per workstream. Every file write also appends to `all`.
 
@@ -15,7 +15,7 @@ A **scope** is a named log file under `LOG_ROOT`. `logger_scopeCreate` makes it 
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

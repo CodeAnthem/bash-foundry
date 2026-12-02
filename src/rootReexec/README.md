@@ -7,11 +7,11 @@ Re-exec this process as root via `sudo` when configured.
 
 ## Use
 
-No public function. On source: if `EUID` is 0, or `ROOTREEXEC_ROOT` is not `true`, init returns. Otherwise logging stays on the console and the process `exec`s `sudo -- bash -- "$ROOTREEXEC_SCRIPT"`. Preserved names must be identifiers. Bootstrap lives in the [parent README](../README.md).
+No public function. On source: if `EUID` is 0, or `ROOTREEXEC_ROOT` is not `true`, init returns. Otherwise logging stays on the console and the process `exec`s `sudo -- bash -- "$ROOTREEXEC_SCRIPT"`. Preserved names must be identifiers. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

@@ -8,7 +8,7 @@ Session TTY policy: what the keyboard can do, and restore it on EXIT. Does not p
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Guard is **off** until `tty_guardEnable`, which registers restore before it changes the terminal. Init does not install TSTP. UI/`prompt` choose *when* to change policy; this feature only applies it.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Guard is **off** until `tty_guardEnable`, which registers restore before it changes the terminal. Init does not install TSTP. UI/`prompt` choose *when* to change policy; this feature only applies it.
 
 One current **policy**:
 
@@ -24,7 +24,7 @@ One current **policy**:
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

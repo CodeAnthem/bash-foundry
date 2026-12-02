@@ -2,7 +2,9 @@
 
 Verified interpreter: Bash 5.3.0. Bash 5.3.20 has not been executed and is not a support claim. Bash 5.2 and older are unsupported: `essentials_init` returns before it sources 5.3 syntax.
 
-Runtime commands are Bash 5.3, `mkdir`, `rm`, `chmod`, `dirname`, GNU `stat`, `sort`, `mapfile`, `flock`, `cat`, `head`, and `tail`. `sessionDir` also reads `/dev/urandom`. `stty`, `dd`, `tput`, `sudo`, `mkfifo`, `mv`, `sleep`, and `kill` are used only when that feature runs. Nix is not required. BashProbe is not a runtime dependency.
+Runtime commands are Bash 5.3, `mkdir`, `rm`, `chmod`, `dirname`, GNU `stat`, `sort`, `mapfile`, `flock`, `cat`, `head`, and `tail`. `sessionDir` also reads `/dev/urandom`. `stty`, `dd`, `tput`, `sudo`, `mkfifo`, `mv`, `sleep`, and `kill` are used only when that feature runs. BashProbe is not a runtime dependency.
+
+A module shares `__ESSENTIALS_INIT`. It returns immediately when `_essentials_init_isDone <name>` is true, and it calls `_essentials_init_mark <name>` only after its own init has succeeded. The public loading rules are in [docs/runtime.md](docs/runtime.md).
 
 ```bash
 bash dev/shellcheck.sh

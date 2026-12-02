@@ -8,7 +8,7 @@ In-progress line, spinner, OK/FAIL. Vacates the CR line on `ui.line.take`. Does 
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Close every start with `taskOk`, `taskFail`, or `taskCancel` before `ui_section`.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Close every start with `taskOk`, `taskFail`, or `taskCancel` before `ui_section`.
 
 ### Config
 

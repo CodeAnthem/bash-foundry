@@ -13,7 +13,7 @@ Optional frame: pinned header rows, pinned footer rows, body in the middle that 
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Do not call `chrome_begin` unless you want the frame. No TTY → begin is a no-op and chrome stays off.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Do not call `chrome_begin` unless you want the frame. No TTY → begin is a no-op and chrome stays off.
 
 While on: alt screen (`1049`) + DECSTBM keep the header and footer rows still. Logger, `ui_*`, task, progress and prompt keep writing stderr; chrome tees fd 2 (and fd 1 when it is the terminal) to the tty and into a body history. Wheel / PageUp / PageDown / Home / End at a prompt scroll that history in the body only (the terminal's own scrollbar does nothing on the alt screen); the title row shows `[history -n]` while scrolled and the view snaps back to live when the prompt ends. `ui_section` wipes the body and prints `ui_banner` at the body top; earlier sections stay reachable by scrolling up. A resize is a full redraw from history, prompt line included. Pair `chrome_end` with `tty_restore`.
 
@@ -34,7 +34,7 @@ Every row takes `-f <fg>` `-b <bg>` (`black`…`white`, `0-255`, or `reverse`); 
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

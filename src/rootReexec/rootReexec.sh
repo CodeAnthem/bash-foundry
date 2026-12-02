@@ -24,7 +24,9 @@ _essentials_rootReexec_collectEnv() {
     if [[ -n "$keep_vars" ]]; then
         read -ra _rr_names <<< "$keep_vars"
         for name in "${_rr_names[@]}"; do
-            [[ -n "$name" && -n "${!name+x}" ]] && out+=("$name=${!name}")
+            [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] \
+                || fatal "RootReexec: invalid preserved name: ${name}"
+            [[ -n "${!name+x}" ]] && out+=("$name=${!name}")
         done
     fi
 }
@@ -34,7 +36,10 @@ _essentials_rootReexec_init() {
     _essentials_init_mark rootReexec
 
     local -n config="essentials_config"
-    [[ $EUID -eq 0 ]] && return 0
+    if [[ $EUID -eq 0 ]]; then
+        [[ -n "${SUDO_UID:-}" ]] && info "RootReexec: continued as root (uid ${SUDO_UID})."
+        return 0
+    fi
     [[ "${config[ROOTREEXEC_ROOT]:-false}" == "true" ]] || { debug "RootReexec: root re-exec disabled, skipping"; return 0; }
 
     local -n scriptArgs="originalArgs"
@@ -50,7 +55,7 @@ _essentials_rootReexec_init() {
         "${config[ROOTREEXEC_KEEP_ENV_VARS]:-}"
 
     info "Root required${purpose:+ for ${purpose}} — re-running via sudo."
-    exec sudo ${preserve_vars[@]+"${preserve_vars[@]}"} bash "$script_path" "${scriptArgs[@]}"
+    exec sudo ${preserve_vars[@]+"${preserve_vars[@]}"} -- bash -- "$script_path" "${scriptArgs[@]}"
 }
 
 _essentials_rootReexec_init || return 1

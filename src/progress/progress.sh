@@ -104,9 +104,10 @@ progress_isOpen() {
 }
 
 _progress_draw() {
-    local line width
+    local line width indent
     _progressTty || return 0
-    width=$(( __PROGRESS_WIDTH - ${#__UI_INDENT_B} ))
+    indent="${__UI_INDENT_B-  }"
+    width=$(( __PROGRESS_WIDTH - ${#indent} ))
     (( width < 10 )) && width=10
     line=${ progress_render -c "$__PROGRESS_CUR" "$__PROGRESS_MAX" "$width" "$__PROGRESS_LABEL"; }
     [[ "$line" == "$__PROGRESS_LAST" ]] && return 0

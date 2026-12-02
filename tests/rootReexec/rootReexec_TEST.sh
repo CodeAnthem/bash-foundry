@@ -45,6 +45,21 @@ suite_rootReexec() {
 set -euo pipefail
 source "$1/../tests/support/testEnvironment.sh"
 _essentials_test_ensureConfig
+essentials_test_load rootReexec
+preserve_vars=()
+_essentials_rootReexec_collectEnv preserve_vars "" -- "-u"
+' _rr_bad "$_ESSENTIALS_ROOT" 2>/dev/null || rc=$?
+    if [[ "$rc" -ne 0 ]]; then
+        bts_pass "a preserved name that is not an identifier is refused"
+    else
+        bts_fail "invalid preserved name was accepted"
+    fi
+
+    rc=0
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
 essentials_config[ROOTREEXEC_ROOT]=true
 essentials_test_load rootReexec
 ' _rr_missing "$_ESSENTIALS_ROOT" 2>/dev/null || rc=$?  # RootReexec: ROOTREEXEC_SCRIPT is required…

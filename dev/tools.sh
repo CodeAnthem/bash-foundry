@@ -53,7 +53,7 @@ _dev_verify_bash_sig() {
     }
     mkdir -p "$home"
     chmod 700 "$home"
-    gpg --batch --quiet --homedir "$home" --import "${_DEV_DIR}/gnu-bash-maintainer.asc"
+    gpg --batch --quiet --homedir "$home" --import "${_DEV_DIR}/compatibility/gnu-bash-maintainer.asc"
     gpg --batch --quiet --homedir "$home" --verify "$sig" "$arc"
 }
 
@@ -108,45 +108,36 @@ dev_tools_bash() {
     BASH_BIN="$bin"
 }
 
-# Fetch one commit. A deploy key or token stays out of the remote URL.
+# Fetch one commit over anonymous HTTPS. No token and no deploy key.
 _dev_fetch_bashprobe() {
-    local dest="$1" rc=0
-    if [[ -n "${BASHPROBE_DEPLOY_KEY:-}" ]]; then
-        local keyfile known repo_path
-        keyfile="$(mktemp)"
-        known="$(mktemp)"
-        chmod 600 "$keyfile"
-        printf '%s\n' "$BASHPROBE_DEPLOY_KEY" >"$keyfile"
-        printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$known"
-        repo_path="${BASHPROBE_REPO#https://github.com/}"
-        repo_path="${repo_path%.git}.git"
-        GIT_SSH_COMMAND="ssh -i ${keyfile} -o IdentitiesOnly=yes -o UserKnownHostsFile=${known} -o StrictHostKeyChecking=yes" \
-            git -C "$dest" fetch --depth 1 "git@github.com:${repo_path}" "$BASHPROBE_SHA" || rc=$?
-        rm -f "$keyfile" "$known"
-        return "$rc"
-    fi
-    if [[ -n "${BASHPROBE_TOKEN:-}" ]]; then
-        GIT_CONFIG_COUNT=1 \
-            GIT_CONFIG_KEY_0=http.extraheader \
-            GIT_CONFIG_VALUE_0="AUTHORIZATION: bearer ${BASHPROBE_TOKEN}" \
-            git -C "$dest" fetch --depth 1 origin "$BASHPROBE_SHA" || rc=$?
-        return "$rc"
-    fi
-    git -C "$dest" fetch --depth 1 origin "$BASHPROBE_SHA" || rc=$?
-    return "$rc"
+    local dest="$1"
+    git -C "$dest" fetch --depth 1 origin "$BASHPROBE_SHA"
 }
 
-# Resolve BashProbe. BASHPROBE_LOCAL is an unreleased tree and is refused in CI.
+_dev_bashprobe_tree_ok() {
+    local dest="$1" tree
+    tree="$(git -C "$dest" rev-parse 'HEAD^{tree}')" || return 1
+    if [[ "$tree" != "$BASHPROBE_TREE" ]]; then
+        printf 'BashProbe tree is %s, not %s\n' "$tree" "$BASHPROBE_TREE" >&2
+        return 1
+    fi
+}
+
+# Resolve BashProbe. BASHPROBE_LOCAL is a local tree and is refused in CI.
 dev_tools_bashprobe() {
     if [[ -n "${CI:-}${GITHUB_ACTIONS:-}" && -n "${BASHPROBE_LOCAL:-}" ]]; then
         printf 'CI refuses BASHPROBE_LOCAL\n' >&2
         return 1
     fi
     if [[ -n "${BASHPROBE_LOCAL:-}" ]]; then
-        BASHPROBE_MAIN="${BASHPROBE_LOCAL%/}/main.sh"
+        local local_root="${BASHPROBE_LOCAL%/}"
+        if [[ -d "${local_root}/.git" || -f "${local_root}/.git" ]]; then
+            _dev_bashprobe_tree_ok "$local_root" || return 1
+        fi
+        BASHPROBE_MAIN="${local_root}/src/main.sh"
     elif [[ -n "${BASHPROBE_SHA}" ]]; then
         local dest="${BASHFOUNDRY_TOOLS_CACHE}/bash-probe-${BASHPROBE_SHA}"
-        if [[ ! -f "${dest}/main.sh" ]]; then
+        if [[ ! -f "${dest}/src/main.sh" ]]; then
             mkdir -p "$dest"
             if [[ ! -d "${dest}/.git" ]]; then
                 git -C "$dest" init --quiet
@@ -156,13 +147,14 @@ dev_tools_bashprobe() {
                 printf 'BashProbe fetch failed for %s\n' "$BASHPROBE_SHA" >&2
                 return 1
             fi
-            git -C "$dest" checkout --quiet FETCH_HEAD
+            git -C "$dest" checkout --quiet --detach FETCH_HEAD
         fi
         if [[ "$(git -C "$dest" rev-parse HEAD)" != "$BASHPROBE_SHA" ]]; then
             printf 'BashProbe checkout is %s, not %s\n' "$(git -C "$dest" rev-parse HEAD)" "$BASHPROBE_SHA" >&2
             return 1
         fi
-        BASHPROBE_MAIN="${dest}/main.sh"
+        _dev_bashprobe_tree_ok "$dest" || return 1
+        BASHPROBE_MAIN="${dest}/src/main.sh"
     else
         printf 'Set BASHPROBE_LOCAL for a local tree, or BASHPROBE_SHA after BashProbe is published.\n' >&2
         return 1

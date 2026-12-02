@@ -88,22 +88,6 @@ _essentials_logger_path_regular() {
     (( (16#$kind & 16#F000) == 16#8000 ))
 }
 
-# Remove an empty private file this open created after the pre-check inode
-# disappeared. Leave any other inode alone.
-_essentials_logger_drop_created() {
-    local fd="$1" path="$2"
-    local info="" kind="" uid="" nlink="" perm="" size="" ino=""
-    [[ -n "${__LOGGER_ROOT_ID:-}" && ! -L "$path" ]] || return 0
-    info="$(stat -L -c '%f %u %h %a %s %i' -- "/proc/self/fd/${fd}" 2>/dev/null)" || return 0
-    read -r kind uid nlink perm size ino <<< "$info" || return 0
-    (( (16#$kind & 16#F000) == 16#8000 )) || return 0
-    [[ "$uid" == "$EUID" && "$nlink" == 1 && "$size" == 0 && "$perm" =~ ^[0-7]+$ ]] || return 0
-    (( (8#$perm & 8#077) == 0 )) || return 0
-    [[ "$(stat -c '%i' -- "$path" 2>/dev/null)" == "$ino" ]] || return 0
-    [[ "$(stat -c '%d:%i' -- "$(dirname -- "$path")" 2>/dev/null)" == "$__LOGGER_ROOT_ID" ]] || return 0
-    rm -f -- "$path" || true
-}
-
 # The open descriptor is a private regular file in the log root.
 # The same-user window before the open is not claimed closed.
 _essentials_logger_fd_private() {
@@ -120,46 +104,56 @@ _essentials_logger_fd_private() {
     [[ "$(stat -c '%d:%i' -- "$parent" 2>/dev/null)" == "$__LOGGER_ROOT_ID" ]]
 }
 
-# Open path once and validate that descriptor. Later IO uses this fd.
-# Append does not create. A race that does create is removed and rejected.
+# Open an existing path once and validate that descriptor. Never creates.
+# An inode that changed, or that is not the one first accepted, is rejected
+# and left in place. Append writes that inode through /proc, not the path.
 _essentials_logger_open_private() {
     local path="$1" how="$2"
     local -n _lg_fd_out="$3"
-    local opened="" before="" after="" old_umask=""
+    local opened="" before="" after=""
+    [[ "$how" == append || "$how" == read ]] || return 1
+    if ! declare -p __LOGGER_FILE_INODE >/dev/null 2>&1; then
+        declare -gA __LOGGER_FILE_INODE=()
+    fi
     _essentials_logger_path_regular "$path" || return 1
     before="$(stat -c '%i' -- "$path" 2>/dev/null)" || return 1
-    if [[ "$how" == append ]]; then
-        old_umask="$(umask)"
-        umask 077
-        if ! { exec {opened}>>"$path"; } 2>/dev/null; then
-            umask "$old_umask"
-            return 1
-        fi
-        umask "$old_umask"
-    else
-        { exec {opened}<"$path"; } 2>/dev/null || return 1
-    fi
+    { exec {opened}<"$path"; } 2>/dev/null || return 1
     after="$(stat -L -c '%i' -- "/proc/self/fd/${opened}" 2>/dev/null)" || {
-        exec {opened}>&-
+        exec {opened}<&-
         return 1
     }
     if [[ "$after" != "$before" ]]; then
-        _essentials_logger_drop_created "$opened" "$path"
-        exec {opened}>&-
+        exec {opened}<&-
         return 1
     fi
     if ! _essentials_logger_fd_private "$opened" "$path"; then
-        exec {opened}>&-
+        exec {opened}<&-
         return 1
     fi
+    if [[ -n "${__LOGGER_FILE_INODE[$path]:-}" && "${__LOGGER_FILE_INODE[$path]}" != "$after" ]]; then
+        exec {opened}<&-
+        return 1
+    fi
+    __LOGGER_FILE_INODE[$path]="$after"
     _lg_fd_out="$opened"
 }
 
 _essentials_logger_append_text() {
-    local path="$1" text="$2" fd=""
+    local path="$1" text="$2" fd="" ino=""
     _essentials_logger_open_private "$path" append fd || return 1
-    printf '%s' "$text" >&"$fd" || { exec {fd}>&-; return 1; }
-    exec {fd}>&-
+    ino="$(stat -L -c '%i' -- "/proc/self/fd/${fd}" 2>/dev/null)" || {
+        exec {fd}<&-
+        return 1
+    }
+    if [[ "$(stat -c '%i' -- "$path" 2>/dev/null)" != "$ino" ]]; then
+        exec {fd}<&-
+        return 1
+    fi
+    if ! printf '%s' "$text" >>"/proc/self/fd/${fd}"; then
+        exec {fd}<&-
+        return 1
+    fi
+    exec {fd}<&-
 }
 
 _essentials_logger_read_private() {
@@ -228,6 +222,7 @@ _essentials_logger_scopes_init() {
     }
     declare -g __LOGGER_ROOT_ID
     __LOGGER_ROOT_ID="$(stat -c '%d:%i' -- "$physical")"
+    declare -gA __LOGGER_FILE_INODE=()
     declare -g __LOGGER_SCOPE_ROOT="$physical"
 
     lock="${physical}/.logger.lock"

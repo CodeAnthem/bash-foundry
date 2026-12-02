@@ -19,7 +19,7 @@ Keys this feature reads from `essentials_config` (defaults from source). Map is 
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `LOG_ROOT` | `${TMPDIR:-/tmp}/bash-foundry-logs-${EUID}` | Private directory on a trusted path. Missing parents are created only under that path. Another owner's directory is refused, not adopted. A fifo, directory, or symlink is rejected before it is opened. Append does not create a missing file. An existing mode-644 file is refused and is not chmodded or deleted |
+| `LOG_ROOT` | `${TMPDIR:-/tmp}/bash-foundry-logs-${EUID}` | Private directory on a trusted path. Missing parents are created only under that path. Another owner's directory is refused, not adopted. A fifo, directory, or symlink is rejected before it is opened. Append writes the validated inode and does not create a missing file. A file whose inode changed is refused and is not deleted |
 | `LOG_PURGE` | `false` | `true` or `false` only. `true` deletes eligible private `*.log` files when this process can take the directory lock exclusively. A live logger holds that lock and is not purged |
 | `LOG_MINLEVEL` | `info` | Lowest severity that still writes. `error` and `fatal` always write |
 | `LOG_STDERRLEVEL` | `warn` | This severity and higher go to stderr; lower go to stdout |

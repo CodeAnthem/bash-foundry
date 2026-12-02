@@ -233,6 +233,35 @@ exit 0
     fi
     rm -rf "$root"
 
+    rc=0
+    root=$(mktemp -d)
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[LOG_ROOT]="$2"
+essentials_test_load logger
+logger_scopeCreate "Named" named
+printf "other-process\n" >"$2/held-by-other"
+chmod 600 "$2/held-by-other"
+mv -f -- "$2/held-by-other" "$2/named.log"
+out=$(logger_scopeRead named 2>/dev/null) && exit 1
+[[ -z "$out" ]] || exit 2
+[[ "$(cat "$2/named.log")" == "other-process" ]] || exit 3
+logger_scopeAppend "appended" named && exit 4
+[[ "$(cat "$2/named.log")" == "other-process" ]] || exit 5
+[[ -f "$2/named.log" && ! -e "$2/held-by-other" ]] || exit 6
+logger_scopeAppend "still" all
+[[ "$(grep -c still "$2/all.log")" == 1 ]] || exit 7
+exit 0
+' _lg_repl "$_ESSENTIALS_ROOT" "$root" || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+        bts_pass "a replaced log is neither read, appended, nor deleted"
+    else
+        bts_fail "replacement rc=$rc"
+    fi
+    rm -rf "$root"
+
     _essentials_test_ensureInit
     if ! _essentials_dir_trusted 65534 1777; then
         bts_pass "a sticky directory owned by an untrusted user is refused"

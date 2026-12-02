@@ -78,6 +78,32 @@ _essentials_logger_prepare_root() {
     printf '%s\n' "$existing"
 }
 
+# Refuse a missing path, a symlink, or anything that is not a regular file
+# before any open. A fifo would block. stat does not follow the last component.
+_essentials_logger_path_regular() {
+    local path="$1" kind=""
+    [[ -e "$path" && ! -L "$path" ]] || return 1
+    kind="$(stat -c '%f' -- "$path" 2>/dev/null)" || return 1
+    # %F says "regular empty file" for a zero-length log. The type bits do not.
+    (( (16#$kind & 16#F000) == 16#8000 ))
+}
+
+# Remove an empty private file this open created after the pre-check inode
+# disappeared. Leave any other inode alone.
+_essentials_logger_drop_created() {
+    local fd="$1" path="$2"
+    local info="" kind="" uid="" nlink="" perm="" size="" ino=""
+    [[ -n "${__LOGGER_ROOT_ID:-}" && ! -L "$path" ]] || return 0
+    info="$(stat -L -c '%f %u %h %a %s %i' -- "/proc/self/fd/${fd}" 2>/dev/null)" || return 0
+    read -r kind uid nlink perm size ino <<< "$info" || return 0
+    (( (16#$kind & 16#F000) == 16#8000 )) || return 0
+    [[ "$uid" == "$EUID" && "$nlink" == 1 && "$size" == 0 && "$perm" =~ ^[0-7]+$ ]] || return 0
+    (( (8#$perm & 8#077) == 0 )) || return 0
+    [[ "$(stat -c '%i' -- "$path" 2>/dev/null)" == "$ino" ]] || return 0
+    [[ "$(stat -c '%d:%i' -- "$(dirname -- "$path")" 2>/dev/null)" == "$__LOGGER_ROOT_ID" ]] || return 0
+    rm -f -- "$path" || true
+}
+
 # The open descriptor is a private regular file in the log root.
 # The same-user window before the open is not claimed closed.
 _essentials_logger_fd_private() {
@@ -95,14 +121,32 @@ _essentials_logger_fd_private() {
 }
 
 # Open path once and validate that descriptor. Later IO uses this fd.
+# Append does not create. A race that does create is removed and rejected.
 _essentials_logger_open_private() {
     local path="$1" how="$2"
     local -n _lg_fd_out="$3"
-    local opened=""
+    local opened="" before="" after="" old_umask=""
+    _essentials_logger_path_regular "$path" || return 1
+    before="$(stat -c '%i' -- "$path" 2>/dev/null)" || return 1
     if [[ "$how" == append ]]; then
-        { exec {opened}>>"$path"; } 2>/dev/null || return 1
+        old_umask="$(umask)"
+        umask 077
+        if ! { exec {opened}>>"$path"; } 2>/dev/null; then
+            umask "$old_umask"
+            return 1
+        fi
+        umask "$old_umask"
     else
         { exec {opened}<"$path"; } 2>/dev/null || return 1
+    fi
+    after="$(stat -L -c '%i' -- "/proc/self/fd/${opened}" 2>/dev/null)" || {
+        exec {opened}>&-
+        return 1
+    }
+    if [[ "$after" != "$before" ]]; then
+        _essentials_logger_drop_created "$opened" "$path"
+        exec {opened}>&-
+        return 1
     fi
     if ! _essentials_logger_fd_private "$opened" "$path"; then
         exec {opened}>&-
@@ -349,8 +393,8 @@ logger_scopeAppend() {
     _essentials_logger_append_text "$scope_path" "${message}"$'\n' || return 1
     [[ "$scope_path" == "$all_path" ]] && return 0
     local scope_ino="" all_ino=""
-    scope_ino="$(stat -c '%i' -- "$scope_path" 2>/dev/null)" || return 0
-    all_ino="$(stat -c '%i' -- "$all_path" 2>/dev/null)" || return 0
+    scope_ino="$(stat -c '%i' -- "$scope_path" 2>/dev/null)" || return 1
+    all_ino="$(stat -c '%i' -- "$all_path" 2>/dev/null)" || return 1
     [[ "$scope_ino" == "$all_ino" ]] && return 0
     _essentials_logger_append_text "$all_path" "${message}"$'\n'
 }

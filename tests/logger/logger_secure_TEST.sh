@@ -191,6 +191,48 @@ essentials_test_load logger
     fi
     rm -rf "$root"
 
+    rc=0
+    root=$(mktemp -d)
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+umask 022
+essentials_config[LOG_ROOT]="$2"
+essentials_test_load logger
+logger_scopeCreate "Named" named
+rm -f "$2/named.log"
+mkfifo "$2/named.log"
+(
+    logger_scopeAppend "blocked" named
+) &
+child=$!
+sleep 1
+if kill -0 "$child" 2>/dev/null; then
+    kill "$child" 2>/dev/null || true
+    wait "$child" 2>/dev/null || true
+    exit 2
+fi
+wait "$child" && exit 3
+[[ -p "$2/named.log" ]] || exit 4
+rm -f "$2/named.log"
+logger_scopeAppend "rebuilt" named && exit 5
+[[ ! -e "$2/named.log" ]] || exit 6
+logger_scopeCreate "Other" other
+__LOGGER_SCOPE_ALL_PATH="$2/missing-all.log"
+logger_scopeAppend "skipped" other && exit 7
+[[ "$(grep -c skipped "$2/other.log")" == 1 ]] || exit 8
+[[ "$(grep -c skipped "$2/all.log" || true)" == 0 ]] || exit 9
+[[ ! -e "$2/missing-all.log" ]] || exit 10
+exit 0
+' _lg_open "$_ESSENTIALS_ROOT" "$root" || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+        bts_pass "a fifo is not opened, a missing log is not recreated, and a failed all.log stat fails the append"
+    else
+        bts_fail "open policy rc=$rc"
+    fi
+    rm -rf "$root"
+
     _essentials_test_ensureInit
     if ! _essentials_dir_trusted 65534 1777; then
         bts_pass "a sticky directory owned by an untrusted user is refused"

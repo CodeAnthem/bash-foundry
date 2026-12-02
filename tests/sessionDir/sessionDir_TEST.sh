@@ -134,7 +134,10 @@ keep_live="${base}/et_20200101_000000_$$_abcdef11"
 bad="${base}/et_20200101_000000_1_abcdef12"
 dup="${base}/et_20200101_000000_1_abcdef13"
 bin="${base}/et_20200101_000000_1_abcdef14"
-mkdir -m 700 "$dead" "$keep_boot" "$keep_ns" "$reuse" "$keep_live" "$bad" "$dup" "$bin"
+loose="${base}/et_20200101_000000_1_abcdef20"
+loose_own="${base}/et_20200101_000000_1_abcdef21"
+mkdir -m 700 "$dead" "$keep_boot" "$keep_ns" "$reuse" "$keep_live" "$bad" "$dup" "$bin" "$loose_own"
+mkdir -m 777 "$loose"
 ln -s "$dead" "$keep_link"
 printf "pid=1\nstarttime=1\nboot_id=%s\npidns=%s\nstate=verified\n" "$other" "$ns" >"$dead/.owner"
 chmod 600 "$dead/.owner"
@@ -153,6 +156,11 @@ chmod 600 "$dup/.owner"
 printf "pid=1\nstarttime=1\nboot_id=%s\npidns=%s\nstate=verified\n" "$other" "$ns" >"$bin/.owner"
 printf "\0" >>"$bin/.owner"
 chmod 600 "$bin/.owner"
+mkdir -m 777 "$loose/secrets"
+printf "pid=1\nstarttime=1\nboot_id=%s\npidns=%s\nstate=verified\n" "$other" "$ns" >"$loose/.owner"
+chmod 600 "$loose/.owner"
+printf "pid=1\nstarttime=1\nboot_id=%s\npidns=%s\nstate=verified\n" "$other" "$ns" >"$loose_own/.owner"
+chmod 666 "$loose_own/.owner"
 hard="${base}/et_20200101_000000_1_abcdef05"
 mkdir -m 700 "$hard"
 printf "pid=1\nstarttime=1\nboot_id=%s\npidns=%s\nstate=verified\n" "$other" "$ns" >"$hard/.owner"
@@ -190,6 +198,8 @@ essentials_test_load sessionDir
 [[ -d "$bad" ]] || exit 14
 [[ -d "$dup" ]] || exit 15
 [[ -d "$bin" ]] || exit 16
+[[ -d "$loose" && -d "$loose/secrets" && -f "$loose/.owner" ]] || exit 17
+[[ -d "$loose_own" && -f "$loose_own/.owner" ]] || exit 18
 kill "$holder" 2>/dev/null || true
 runtime_purgeAll
 [[ -d "${essentials_config[LOG_ROOT]}" ]] || exit 11
@@ -217,6 +227,50 @@ essentials_test_load sessionDir
         bts_fail "group-writable base was accepted"
     fi
     rm -rf "$loose"
+
+    rc=0
+    modebase=$(mktemp -d)
+    chmod 700 "$modebase"
+    bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[RUNTIME_BASE]="$2"
+essentials_config[RUNTIME_SUBDIRS]=secrets
+essentials_config[RUNTIME_MODE]="${3:-700}"
+essentials_test_load sessionDir
+dir=$(runtime_getDir)
+[[ "$dir" == "$2"/et_* ]] || exit 1
+for path in "$dir" "$dir/secrets" "$dir/.owner"; do
+    mode=$(stat -c %a -- "$path")
+    [[ "$mode" =~ ^[0-7]+$ ]] || exit 2
+    (( (8#$mode & 8#022) == 0 )) || exit 3
+done
+[[ "$(stat -c %a -- "$dir")" == 700 ]] || exit 4
+[[ "$(stat -c %a -- "$dir/secrets")" == 700 ]] || exit 5
+[[ "$(stat -c %a -- "$dir/.owner")" == 600 ]] || exit 6
+exit 0
+' _rt_mode "$_ESSENTIALS_ROOT" "$modebase" || rc=$?
+    unsafe_left=0
+    for unsafe in 775 777 770 707 1777; do
+        unsafe_rc=0
+        bash -c '
+set -euo pipefail
+source "$1/../tests/support/testEnvironment.sh"
+_essentials_test_ensureConfig
+essentials_config[RUNTIME_BASE]="$2"
+essentials_config[RUNTIME_MODE]="$3"
+essentials_test_load sessionDir
+' _rt_unsafe "$_ESSENTIALS_ROOT" "$modebase" "$unsafe" 2>/dev/null || unsafe_rc=$?
+        [[ "$unsafe_rc" -ne 0 ]] || unsafe_left=1
+    done
+    left=$(find "$modebase" -mindepth 1 -maxdepth 1 -type d | wc -l)
+    if [[ "$rc" -eq 0 && "$unsafe_left" -eq 0 && "$left" == 1 ]]; then
+        bts_pass "default session is private and a group or other writable mode is refused"
+    else
+        bts_fail "session mode rc=$rc unsafe=$unsafe_left dirs=$left"
+    fi
+    rm -rf "$modebase"
 
     rc=0
     bash -c '

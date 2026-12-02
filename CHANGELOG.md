@@ -6,7 +6,8 @@ Not a release. Behaviour since 0.1.0:
 
 - The loader is `src/essentials.sh`. `ESSENTIALS_MODULES` selects a closure. `logger` is always loaded. An empty list loads the logger only. A failed init is not resumed.
 - A session directory is deleted only when its owner file proves the creator is gone. The lock stays open across `exec`. An absent `/proc` entry is not proof.
-- The log lock is held for the life of the logger. `LOG_PURGE=true` deletes only eligible private `*.log` files and does not delete another live instance. Missing log-root parents are created only under a trusted directory. Before sudo, the announcement is written to stderr.
+- The log lock is held for the life of the logger. `LOG_PURGE=true` deletes only eligible private `*.log` files and does not delete another live instance. Missing log-root parents are created only under a trusted directory. A missing log is not recreated by append. A fifo, directory, or symlink is rejected before it is opened. Before sudo, the announcement is written to stderr.
+- `RUNTIME_MODE` stays `700` and cannot be group or other writable. A stale session whose directory or owner file is group or other writable is kept.
 - `trapRequestExit` exits after the signal hooks and the previous handler. Terminal cleanup is registered when the guard or the chrome frame starts, including when presets are off.
 - `taskOnInt` does not exit by itself. `taskCancel` returns 0 when no task is open.
 

@@ -135,15 +135,22 @@ _essentials_sessionDir_consider() {
     local owner="${leaf}/.owner"
     local dev="" ino="" uid="" nlink="" kind=""
     local odev="" oino="" ouid="" onlink="" okind=""
-    local fd_ino="" record="" cand_fd=""
+    local fd_ino="" record="" cand_fd="" dperm="" operm=""
 
     kind="$(stat -c '%F' -- "$leaf" 2>/dev/null)" || return 0
     [[ "$kind" == directory ]] || return 0
     read -r dev ino uid nlink < <(stat -c '%d %i %u %h' -- "$leaf") || return 0
     [[ "$uid" == "$EUID" && "$nlink" =~ ^[0-9]+$ ]] || return 0
+    dperm="$(stat -c '%a' -- "$leaf" 2>/dev/null)" || return 0
+    [[ "$dperm" =~ ^[0-7]+$ ]] || return 0
+    # A group or other write bit means the owner record can be replaced.
+    (( (8#$dperm & 8#022) == 0 )) || return 0
 
     okind="$(stat -c '%F' -- "$owner" 2>/dev/null)" || return 0
     [[ "$okind" == "regular file" ]] || return 0
+    operm="$(stat -c '%a' -- "$owner" 2>/dev/null)" || return 0
+    [[ "$operm" =~ ^[0-7]+$ ]] || return 0
+    (( (8#$operm & 8#022) == 0 )) || return 0
     read -r odev oino ouid onlink < <(stat -c '%d %i %u %h' -- "$owner") || return 0
     [[ "$ouid" == "$EUID" && "$onlink" == 1 && "$odev" == "$dev" ]] || return 0
     [[ "$(stat -c '%i' -- "$leaf")" == "$(stat -c '%i' -- "$(dirname -- "$owner")")" ]] || return 0
@@ -336,6 +343,7 @@ _essentials_sessionDir_init() {
     _essentials_sessionDir_sanitize "${config[RUNTIME_PREFIX]:-essentials}" prefix
     [[ -n "$prefix" ]] || fatal "SessionDir: RUNTIME_PREFIX is required"
     [[ "$mode" =~ ^[0-7]{3,4}$ ]] || fatal "SessionDir: invalid RUNTIME_MODE: ${mode}"
+    (( (8#$mode & 8#022) == 0 )) || fatal "SessionDir: RUNTIME_MODE must not be group or other writable: ${mode}"
     [[ "$purge" == true || "$purge" == false ]] || fatal "SessionDir: RUNTIME_PURGE_STALE must be true or false"
     command -v flock >/dev/null 2>&1 || fatal "SessionDir: flock is required"
     physical="$(_essentials_sessionDir_trustedBase "$base")" \

@@ -28,6 +28,12 @@ jobs:
         run: echo "${HOME}/.cache/bash-foundry/tools/bash-5.3.0/bin" >> "$GITHUB_PATH"
       - name: bash version
         run: bash -c '[[ "$(printf "%s.%s.%s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}")" == 5.3.0 ]]'
+      - name: allow user namespaces
+        run: |
+          if [[ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          unshare --user --map-root-user --mount true
       - name: selftest
         run: bash dev/selftest.sh
       - name: fail log

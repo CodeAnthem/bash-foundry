@@ -87,8 +87,7 @@ _essentials_test_loadOne() {
             source "${_ESSENTIALS_ROOT}/importer/importer.sh"
             ;;
         ttyHandler)
-            _essentials_test_loadOne eventBus
-            _essentials_test_loadOne logger
+            _essentials_test_loadOne trapBridge
             declare -f tty_restore >/dev/null && return 0
             # shellcheck source=../ttyHandler/ttyHandler.sh
             source "${_ESSENTIALS_ROOT}/ttyHandler/ttyHandler.sh"
@@ -123,7 +122,7 @@ _essentials_test_loadOne() {
             source "${_ESSENTIALS_ROOT}/chrome/chrome.sh"
             ;;
         task)
-            _essentials_test_loadOne logger
+            _essentials_test_loadOne trapBridge
             _essentials_test_loadOne ui
             declare -f taskStart >/dev/null && return 0
             # shellcheck source=./task/task.sh

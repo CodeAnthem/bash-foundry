@@ -21,8 +21,7 @@ BASH_5_3_0_URL=https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz
 BASH_5_3_0_SHA256=0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba
 BASH_5_3_0_SIG_SHA256=bd32023612c9554182393b10d9db909fc5e35e2f07b38e327ff65e500288a9ad
 
-# BashProbe v0.3.0 release candidate. Not the published tag.
-# The published Foundry release replaces this SHA with the published Probe commit.
+# Pinned BashProbe commit. Not a tag.
 BASHPROBE_REPO=https://github.com/CodeAnthem/bash-probe.git
-BASHPROBE_SHA=da6ff0847e3743c0ede498e9b01d51b39638bee3
-BASHPROBE_TREE=57be567dca352ba96ab2c01e2e72d83210821d38
+BASHPROBE_SHA=646e4430f968637098c82cd76464fe09f2d6eed0
+BASHPROBE_TREE=c96afd2f069c7f70c59b9a6202fff03f70eadc16

@@ -12,7 +12,7 @@ Behaviour since 0.1.0:
 - `RUNTIME_MODE` stays `700` and cannot be group or other writable. A stale session whose directory or owner file is group or other writable is kept.
 - `trapRequestExit` exits after the signal hooks and the previous handler. Terminal cleanup is registered when the guard or the chrome frame starts, including when presets are off.
 - `taskOnInt` does not exit by itself. `taskCancel` returns 0 when no task is open.
-- Development scripts pin the BashProbe v0.3.0 candidate `da6ff0847e3743c0ede498e9b01d51b39638bee3` for this review. The published v0.2.0 tag replaces that pin with the published Probe release commit. CI fetches it with no credential and refuses `BASHPROBE_LOCAL`.
+- Development scripts pin the BashProbe commit in `dev/pins.sh` and fetch it with no credential. `BASHPROBE_LOCAL` is refused in CI. CI builds Bash 5.3.0 from the signed pin.
 
 ## 0.1.0
 

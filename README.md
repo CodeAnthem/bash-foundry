@@ -17,9 +17,38 @@ Shared runtime for a Bash program: events, logging, script identity, and a termi
 | 5.3.20 | Unverified. Not executed, and not a support claim |
 | 5.2 and older | Unsupported. `essentials_init` returns before it sources 5.3 syntax |
 
-Nix is not required. Running a program needs Bash 5.3 and the commands named in [CONTRIBUTING.md](CONTRIBUTING.md). BashProbe is a development dependency only. `essentials_init` does not load it.
+Nix is not required. BashProbe is a development dependency only. `essentials_init` does not load it.
 
-Standalone examples are under `examples/`.
+A program needs Bash 5.3, `mkdir`, `rm`, `chmod`, `dirname`, GNU `stat`, and `sort`. `flock` is required for the logger and for `sessionDir`. `sessionDir` also reads `/proc` and `/dev/urandom`. `stty`, `dd`, `tput`, `sudo`, `mkfifo`, `mv`, `sleep`, `kill`, `cat`, `head`, and `tail` are used only by the feature that needs them.
+
+## Install
+
+Clone the repository and source `src/essentials.sh`. There is no install step.
+
+```bash
+git clone https://github.com/CodeAnthem/bash-foundry.git
+cd bash-foundry
+bash examples/ui/ui.sh
+```
+
+This is a complete program. Save it in the clone and run it with `bash quickstart.sh`.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+logs="$(mktemp -d)"
+declare -A essentials_config=(
+    [ESSENTIALS_MODULES]=""
+    [LOG_ROOT]="$logs"
+)
+source "${repo}/src/essentials.sh"
+essentials_init
+info "ready"
+rm -rf -- "$logs"
+```
+
+An empty module list loads the logger only. Leave `ESSENTIALS_MODULES` unset to load every module.
 
 ## Overview
 
@@ -51,16 +80,20 @@ The closure is fixed on the first successful init. The same closure and the same
 Declare `essentials_config` in the same scope that loads essentials. Features read it through a nameref. `SCRIPTINFO_DIR`, `SCRIPTINFO_NAME`, and `SCRIPTINFO_VERSION` are required when `scriptInfo` is in that closure.
 
 ```bash
+#!/usr/bin/env bash
+set -euo pipefail
+repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+logs="$(mktemp -d)"
 declare -A essentials_config=(
-    [ESSENTIALS_MODULES]="logger trapBridge"
-    [SCRIPTINFO_DIR]="${script_dir}"
+    [ESSENTIALS_MODULES]="trapBridge"
+    [SCRIPTINFO_DIR]="$repo"
     [SCRIPTINFO_NAME]="Example"
     [SCRIPTINFO_VERSION]="0.2.0"
-    [LOG_ROOT]="${TMPDIR:-/tmp}/example-logs"
+    [LOG_ROOT]="$logs"
 )
-
-source /path/to/src/essentials.sh
+source "${repo}/src/essentials.sh"
 essentials_init || exit 1
+rm -rf -- "$logs"
 ```
 
 Feature init shares `__ESSENTIALS_INIT`. A feature starts with `_essentials_init_isDone <name> && return 0` and calls `_essentials_init_mark <name>` after init succeeds.
@@ -108,4 +141,4 @@ bash dev/selftest.sh
 bash dev/shellcheck.sh
 ```
 
-`dev/selftest.sh` needs the BashProbe commit in `dev/pins.sh`. This release candidate pins the Probe v0.3.0 candidate by SHA. The published Foundry release replaces that pin with the published Probe commit before it is tagged. Set `BASHPROBE_LOCAL` to a checkout of that same tree for a local run. CI refuses that variable, builds the signed Bash 5.3.0, and fetches the pinned commit with no credential.
+`dev/selftest.sh` fetches the BashProbe commit named in `dev/pins.sh` with no credential. Set `BASHPROBE_LOCAL` to a checkout of that same tree for a local run. CI refuses that variable and builds the signed Bash 5.3.0. Standalone examples are under `examples/`.

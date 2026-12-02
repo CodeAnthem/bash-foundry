@@ -21,6 +21,7 @@ BASH_5_3_0_URL=https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz
 BASH_5_3_0_SHA256=0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba
 BASH_5_3_0_SIG_SHA256=bd32023612c9554182393b10d9db909fc5e35e2f07b38e327ff65e500288a9ad
 
-# BashProbe v0.2.0. The tag points at this commit.
+# Accepted BashProbe F2 merge. Not a tag. Tree is the accepted head 855bfdd.
 BASHPROBE_REPO=https://github.com/CodeAnthem/bash-probe.git
-BASHPROBE_SHA=cfe78164efcf1d09bd40ac5683a58c21516952e0
+BASHPROBE_SHA=826610b6eda870fe861d831d25347378cdcf2fbc
+BASHPROBE_TREE=3f4031492284e849c02a3c5be6f0b789cc8b94c7

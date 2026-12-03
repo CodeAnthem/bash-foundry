@@ -63,6 +63,8 @@ Select: arrows or `1-9` move, Enter submits the cursor. Multi-select: Space/`1-9
 
 ### Examples
 
+Keepsake asks with select, text, and confirm: [keepsake.sh](../../examples/keepsake/keepsake.sh). The multiline interrupt reproduction is [multiline-interrupt.sh](../../examples/prompt/multiline-interrupt.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the checks.
+
 ```bash
 trapRegister INT taskOnInt
 tty_guardEnable

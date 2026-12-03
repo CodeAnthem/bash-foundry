@@ -32,6 +32,8 @@ A missing key exits 1 with `[ERROR] - [ScriptInfo] - <KEY> is required` on stder
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 name=${ scriptInfo_get_name; }
 dir=${ scriptInfo_get_dir; }

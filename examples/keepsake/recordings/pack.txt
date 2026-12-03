@@ -1,0 +1,47 @@
+  +--------------------------------------------------------+
+  | === Keepsake v0.1.0 ===                                |
+  |  notes                                                 |
+  +--------------------------------------------------------+
+Keepsake  v0.1.0                                                                                    Keepsake                                                                                                                                                                                                synthetic notes                                                                                       What now
+    > 1. Pack
+      2. List
+      3. Quit
+    ↑/↓ or 1-9 move   Enter submit   Esc cancel
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                             Choice: 9
+  Invalid selection.
+    Choice: 1
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                           Archive name: bad/name
+  invalid archive name
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                           Archive name: notes
+  [   ] Pack notes  Pack [--------------------------------] 0/2   0%copied alpha.txt
+  [   ] Pack notes  Pack alpha.txt [###########-----------] 1/2  50%copied beta.txt
+  [   ] Pack notes  Pack beta.txt [#######################] 2/2 100%  Pack [################################] 2/2 100%
+  [OK] Pack notes  (0s)
+[INFO]  - packed notes
+  What now
+    > 1. Pack
+      2. List
+      3. Quit
+    ↑/↓ or 1-9 move   Enter submit   Esc cancel
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                             Choice: 2
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                           Archive name: notes
+ Archive notes
+    present:                               yes
+    alpha.txt
+    beta.txt
+    manifest:                              backup
+  What now
+    > 1. Pack
+      2. List
+      3. Quit
+    ↑/↓ or 1-9 move   Enter submit   Esc cancel
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                             Choice: 1
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                           Archive name: notes
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                           Replace notes? [y/N]: No
+  What now
+    > 1. Pack
+      2. List
+      3. Quit
+    ↑/↓ or 1-9 move   Enter submit   Esc cancel
+Keepsake  v0.1.0                                                                                    synthetic notes                                                                                                                                                                                             Choice: 3
+STTY match

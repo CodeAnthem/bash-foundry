@@ -35,6 +35,8 @@ Nested `eventRun` is rejected, except `exit` / `exitError` / `exitClean` (so an 
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 onReady() { printf 'ready: %s\n' "$1"; }
 onLate() { printf 'late\n'; }

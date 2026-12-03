@@ -32,6 +32,8 @@ INT: `trapRegister INT taskOnInt`. That cancels the line and returns. The applic
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 trapRegister INT taskOnInt
 taskSpin "Format"

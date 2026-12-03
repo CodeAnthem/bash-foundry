@@ -56,6 +56,8 @@ Severities, high to low: `fatal` `error` `warn` `info` `debug` `verbose`. `log` 
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 logger_scopeCreate "Disk" "disk"
 info "partitioned"

@@ -115,6 +115,8 @@ jobs:
           unshare --user --map-root-user --mount true
       - name: selftest
         run: bash dev/selftest.sh
+      - name: demonstration
+        run: bash examples/keepsake/verify.sh
 
   compat:
     needs: [guard, versions, build]
@@ -141,6 +143,8 @@ jobs:
           unshare --user --map-root-user --mount true
       - name: selftest
         run: bash dev/selftest.sh
+      - name: demonstration
+        run: bash examples/keepsake/verify.sh
 
   publish:
     needs: [shellcheck, docs, selftest, compat]

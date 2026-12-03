@@ -1,0 +1,48 @@
+  +--------------------------------------------------------+
+  | === Keepsake v0.1.0 ===                                |
+  |  notes                                                 |
+  +--------------------------------------------------------+
+[?1049h[2J[H[?25h[?1000h[?1006h7[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7mKeepsake                                                                                            [0m87[40;1H[7m                                                                                                    [0m87[3;39r8[3;1H7[2;1H[7msynthetic notes                                                                                     [0m8  What now
+    > 1. Pack
+      2. List
+      3. Quit
+    ↑/↓ or 1-9 move   Enter submit   Esc cancel
+7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8[?1000l[?1006l    Choice: 9
+  Invalid selection.
+    Choice: 1
+[?1000h[?1006h[?25h7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8[?1000l[?1006l[?2004h  Archive name: bad/name
+[?1000h[?1006h[?25h[?2004l  invalid archive name
+7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8[?1000l[?1006l[?2004h  Archive name: notes
+[?1000h[?1006h[?25h[?2004l  [   ] Pack notes[K  Pack [--------------------------------] 0/2   0%[Kcopied alpha.txt
+  [   ] Pack notes[K  Pack alpha.txt [###########-----------] 1/2  50%[Kcopied beta.txt
+  [   ] Pack notes[K  Pack beta.txt [#######################] 2/2 100%[K  Pack [################################] 2/2 100%
+[K  [OK] Pack notes  (0s)
+[INFO]  - packed notes
+  What now
+    > 1. Pack
+      2. List
+      3. Quit
+    ↑/↓ or 1-9 move   Enter submit   Esc cancel
+7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8[?1000l[?1006l    Choice: 2
+[?1000h[?1006h[?25h7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8[?1000l[?1006l[?2004h  Archive name: notes
+[?1000h[?1006h[?25h[?2004l Archive notes
+    present:                               yes
+    alpha.txt
+    beta.txt
+    manifest:                              backup
+  What now
+    > 1. Pack
+      2. List
+      3. Quit
+    ↑/↓ or 1-9 move   Enter submit   Esc cancel
+7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8[?1000l[?1006l    Choice: 1
+[?1000h[?1006h[?25h7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8[?1000l[?1006l[?2004h  Archive name: notes
+[?1000h[?1006h[?25h[?2004l7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8  Replace notes? [y/N]: No
+[?25h  What now
+    > 1. Pack
+      2. List
+      3. Quit
+    ↑/↓ or 1-9 move   Enter submit   Esc cancel
+7[3;39r87[1;1H[7mKeepsake  v0.1.0                                                                                    [0m87[2;1H[7msynthetic notes                                                                                     [0m87[40;1H[7m                                                                                                    [0m8[?1000l[?1006l    Choice: 3
+[?1000h[?1006h[?25h[?1000l[?1006l[r[?25h[?1049l
+STTY match

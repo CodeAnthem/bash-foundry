@@ -28,6 +28,8 @@ Keys this feature reads from `essentials_config`:
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 bashVersion_check 5 3 || exit 1
 ```

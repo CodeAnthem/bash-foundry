@@ -84,6 +84,8 @@ jobs:
           unshare --user --map-root-user --mount true
       - name: selftest
         run: bash dev/selftest.sh
+      - name: demonstration
+        run: bash examples/keepsake/verify.sh
       - name: fail log
         if: failure()
         run: |
@@ -121,6 +123,8 @@ jobs:
           unshare --user --map-root-user --mount true
       - name: selftest
         run: bash dev/selftest.sh
+      - name: demonstration
+        run: bash examples/keepsake/verify.sh
       - name: fail log
         if: failure()
         run: |

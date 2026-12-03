@@ -20,7 +20,7 @@ A behavioral change updates every item that the change affects:
 - The feature README and the API reference.
 - Configuration and compatibility documentation.
 - Feature, regression, and integration tests.
-- Examples and demonstration programs.
+- Examples and demonstration programs. A change that affects a public feature keeps that feature's row in `examples/keepsake/COVERAGE.md` honest, or the focused example that row names, and `bash examples/keepsake/verify.sh` must still pass on every interpreter in `dev/compatibility/versions.txt`. Do not drop a row or skip the terminal, the failure, or the cancel case to make that script pass.
 - `CHANGELOG.md`.
 
 If one of those does not need to change, say so in the pull request and why.

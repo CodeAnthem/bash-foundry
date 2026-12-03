@@ -20,6 +20,8 @@ Levels, colour, and log files stay in the logger. Loading is described in the [r
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 taskStart "Disk"
 console_writeErr "partition table rewritten"

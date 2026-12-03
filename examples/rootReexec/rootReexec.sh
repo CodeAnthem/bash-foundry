@@ -22,7 +22,8 @@ declare -A essentials_config=(
 )
 # shellcheck source=../../src/essentials.sh
 source "${root}/src/essentials.sh"
-essentials_init || exit 1
+# The re-exec repeats these arguments. Without them the root process drops --enable.
+essentials_init "$@" || exit 1
 
 if [[ "$enable" == true && "$(id -u)" -eq 0 ]]; then
     printf 'euid 0\n'

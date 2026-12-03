@@ -15,7 +15,7 @@ runs:
       run: |
         set -euo pipefail
         ident="$(bash dev/compatibility/cache-key.sh "${{ inputs.version }}")"
-        hash="$(
+        {
           printf '%s\n' "$ident"
           sha256sum \
             dev/compatibility/pins.sh \
@@ -23,7 +23,8 @@ runs:
             dev/compatibility/bash.sh \
             dev/compatibility/cache-key.sh \
             dev/tools.sh
-        ) | sha256sum | awk '{print $1}'"
+        } | sha256sum > "${{ runner.temp }}/bash-key.txt"
+        read -r hash _ < "${{ runner.temp }}/bash-key.txt"
         echo "key=bash-${{ inputs.cache-name }}-${{ inputs.version }}-${hash}" >> "$GITHUB_OUTPUT"
     - id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

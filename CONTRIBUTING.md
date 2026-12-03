@@ -16,6 +16,6 @@ bash dev/selftest.sh
 
 `dev/selftest.sh` fetches the BashProbe commit in `dev/pins.sh` with no credential, or uses `BASHPROBE_LOCAL` when that checkout has the same tree. CI refuses `BASHPROBE_LOCAL`. `bash dev/tools.sh bash-5.3.0` builds the signed Bash used by CI.
 
-Versions are in `VERSION`. The release workflow checks out that exact commit and runs `shellcheck`, `docs`, and `selftest`, the same required checks as a pull request, before it may publish. Tags look like `v0.2.0` and are not moved. Before 1.0.0, a breaking change is allowed only in a minor version and must be described in `CHANGELOG.md`. The LOC badge counts `src/**/*.sh` on `main` and on manual dispatch. It does not run on pull requests.
+Versions are in `VERSION`. The `main` ruleset requires `shellcheck`, `selftest`, and `docs`. The release workflow runs those checks, then publishes the changelog section for that version. Tags look like `v0.2.0` and are not moved. Before 1.0.0, a breaking change is allowed only in a minor version and must be described in `CHANGELOG.md`. The LOC badge counts `src/**/*.sh` on `main` and on manual dispatch. It does not run on pull requests.
 
 Do not commit `.cache/` or a fail log.

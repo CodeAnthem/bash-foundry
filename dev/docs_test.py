@@ -71,6 +71,75 @@ def main():
         failing = root / "failing"
         tree(failing, example="#!/usr/bin/env bash\nexit 1\n")
         expect("failing example", docs.check(failing), "exited 1")
+
+        wrong_default = root / "default"
+        tree(wrong_default)
+        write(
+            wrong_default / "src" / "alpha" / "alpha.sh",
+            'alpha_go() { : "${config[ALPHA_N]:-1}"; }\n',
+        )
+        readme = (wrong_default / "src" / "alpha" / "README.md").read_text()
+        readme += (
+            "\n| Key | Default | Meaning |\n"
+            "|-----|---------|---------|\n"
+            "| `ALPHA_N` | `9` | count |\n"
+        )
+        write(wrong_default / "src" / "alpha" / "README.md", readme)
+        expect("wrong default", docs.check(wrong_default), "default '9' != '1'")
+
+        wrong_loader = root / "loader"
+        tree(wrong_loader)
+        write(
+            wrong_loader / "src" / "essentials.sh",
+            "essentials_init() { :; }\n"
+            "declare -gA _ESSENTIALS_MODULE_DEPS=([alpha]=beta)\n",
+        )
+        expect("wrong loader", docs.check(wrong_loader), "loader column")
+
+        wrong_call = root / "call"
+        tree(wrong_call)
+        write(wrong_call / "src" / "beta" / "beta.sh", "beta_go() { :; }\n")
+        write(
+            wrong_call / "src" / "beta" / "README.md",
+            "# Beta\n\n"
+            "![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)\n"
+            "![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)\n\n"
+            "## Use\n\n"
+            "| Call | Arguments | Effect |\n"
+            "|------|-----------|--------|\n"
+            "| `beta_go` | | goes |\n",
+        )
+        write(wrong_call / "src" / "alpha" / "alpha.sh", "alpha_go() { beta_go; }\n")
+        runtime = (wrong_call / "docs" / "runtime.md").read_text()
+        runtime += "| beta | — | — | — |\n"
+        write(wrong_call / "docs" / "runtime.md", runtime)
+        expect("wrong call", docs.check(wrong_call), "calls column")
+
+        wrong_optional = root / "optional"
+        tree(wrong_optional)
+        write(wrong_optional / "src" / "beta" / "beta.sh", "beta_go() { :; }\n")
+        write(
+            wrong_optional / "src" / "beta" / "README.md",
+            "# Beta\n\n"
+            "![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)\n"
+            "![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)\n\n"
+            "## Use\n\n"
+            "| Call | Arguments | Effect |\n"
+            "|------|-----------|--------|\n"
+            "| `beta_go` | | goes |\n",
+        )
+        write(
+            wrong_optional / "src" / "alpha" / "alpha.sh",
+            "alpha_go() {\n"
+            "    if declare -f beta_go >/dev/null; then\n"
+            "        beta_go\n"
+            "    fi\n"
+            "}\n",
+        )
+        runtime = (wrong_optional / "docs" / "runtime.md").read_text()
+        runtime += "| beta | — | — | — |\n"
+        write(wrong_optional / "docs" / "runtime.md", runtime)
+        expect("wrong optional", docs.check(wrong_optional), "optional column")
     print("OK", file=sys.stderr)
 
 

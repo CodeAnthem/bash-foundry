@@ -127,9 +127,10 @@ jobs:
           git fetch origin main
           git merge-base --is-ancestor "$SHA" origin/main
           test "$(tr -d '[:space:]' < VERSION)" = "$VERSION"
+          bash dev/release-notes.sh "$VERSION" > release-notes.md
           git tag "v${VERSION}" "$SHA"
           git push origin "refs/tags/v${VERSION}"
           git fetch origin "refs/tags/v${VERSION}"
           test "$(git rev-parse "v${VERSION}^{}")" = "$SHA"
-          gh release create "v${VERSION}" --target "$SHA" --title "v${VERSION}" --notes "BashFoundry ${VERSION}"
+          gh release create "v${VERSION}" --target "$SHA" --title "v${VERSION}" --notes-file release-notes.md
           test "$(gh release view "v${VERSION}" --json tagName --jq .tagName)" = "v${VERSION}"

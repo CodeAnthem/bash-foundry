@@ -11,32 +11,28 @@ BashFoundry is a runtime for a Bash program. Source one file, call `essentials_i
 
 Load every module, or name the ones you want. The loader pulls in what those modules need and leaves the rest out.
 
-## What you get
+## Features
 
-- **A logger** with levels, one private file per scope, and a compose file that can merge those scopes.
-- **An event bus.** Hooks run in priority order. Signals and process exit are events on that same bus, so cleanup and the final status share one path.
-- **Script identity** for the running program: directory, name, and version.
-- **A terminal UI:** headings, rows, choices, prompts, a progress line, a task line with a spinner, and an optional frame with a fixed header and footer.
-- **A scratch directory** for this run. It stays until the program removes it. An older directory is removed only when its owner file shows that the creating process has exited.
-- **An optional restart as root,** when you ask for it, before the rest of the program runs.
+- **[Logger](src/logger/README.md).** Levels, one private file per scope, and a compose file that can merge those scopes.
+- **[Events](src/eventBus/README.md).** Hooks run in priority order. [Signals and process exit](src/trapBridge/README.md) are events on that same bus, so cleanup and the final status share one path.
+- **[Script identity](src/scriptInfo/README.md)** for the running program: directory, name, and version.
+- **[Terminal UI](src/ui/README.md):** headings, rows, and choices, plus [prompts](src/prompt/README.md), a [progress line](src/progress/README.md), a [task line](src/task/README.md), a [console line](src/console/README.md), and an optional [frame](src/chrome/README.md). The [terminal session](src/ttyHandler/README.md) restores the keyboard when that session started it.
+- **[Scratch directory](src/sessionDir/README.md)** for this run. It stays until the program removes it. An older directory is removed only when its owner file shows that the creating process has exited.
+- **[Restart as root](src/rootReexec/README.md),** when you ask for it, before the rest of the program runs.
 
-Calls and defaults for each module are in the README next to that module. Loading, configuration, and exit behavior are in the [runtime guide](docs/runtime.md).
-
-## Where it fits
-
-`dialog` and `whiptail` are separate programs that draw forms. BashFoundry draws in the shell the program is already running. The logger, the task line, and the prompts share that screen.
+[Importing](src/importer/README.md) sources a directory of scripts. [Bash version](src/bashVersion/README.md) checks the minimum major and minor. Loading, configuration, and exit behavior are in the [runtime guide](docs/runtime.md).
 
 ## Requirements
 
 | Bash | |
 |------|--|
-| 5.3.0 | Tested |
-| 5.3 and newer | Required |
-| Older than 5.3 | Not supported |
+| 5.3.0 | Verified |
+| 5.3.20 | Unverified |
+| Older than 5.3 | Unsupported |
 
 Initialization returns on Bash older than 5.3, before it loads syntax those versions cannot parse.
 
-The core uses the usual file utilities and GNU `stat`. Logging and the scratch directory use a file lock. The scratch directory reads the process table and a random source. Terminal features use the terminal. Restarting as root uses `sudo`.
+The core uses the usual file utilities, GNU `stat`, and a file lock. The scratch directory reads the process table and a random source. Restarting as root uses `sudo`.
 
 ## Install
 
@@ -67,6 +63,12 @@ info "ready"
 rm -rf -- "$logs"
 ```
 
+The logger line looks like this:
+
+```text
+[INFO] - ready
+```
+
 Leave `ESSENTIALS_MODULES` unset to load every module. The programs in `examples/` show the UI, prompts, tasks, a single console line, and the framed screen.
 
 ## Documentation
@@ -74,7 +76,6 @@ Leave `ESSENTIALS_MODULES` unset to load every module. The programs in `examples
 | | |
 |---|---|
 | [Runtime guide](docs/runtime.md) | Modules, configuration, logs, and exit |
-| Module READMEs | The calls for each feature, beside the code in `src/` |
 | [Examples](examples/) | Programs you can run |
 | [Contributing](CONTRIBUTING.md) | Tests and releases |
 | [Changelog](CHANGELOG.md) | Changes between versions |

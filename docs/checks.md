@@ -9,10 +9,10 @@ These compare structured contracts with the source. Editing the prose does not r
 - A repository-relative link resolves to a file.
 - A `Call` table lists each public function, and every row names a public function. A name that is only in the source is undocumented. A name that is only in the table is obsolete.
 - A `Key` / `Default` row matches a configuration key and the default written in the source. An empty default is `—`.
-- The relations table has three columns, and they are not the same fact. Loader requires is `_ESSENTIALS_MODULE_DEPS`. Calls are sibling functions invoked with no `declare -f` guard. Optional integrations are sibling functions invoked only where `declare -f` can skip them. The page badge lists Calls only.
+- The relations table has three columns, and they are not the same fact. Loader requires is read from `_ESSENTIALS_MODULE_DEPS`. Calls and optional integrations are a heuristic over `declare -f` and nearby command names. That is not a Bash parser. It does not prove that a call runs, that a guard means what it appears to mean, or that the prose is semantically correct. The page badge lists the Calls column only.
 - The subshells badge matches command substitution, process substitution, and a subshell that starts a line.
 - `examples/**/*.sh`, and a fenced `bash` program whose first line is a `#!` line, are syntax-checked and run. The run uses a private temporary directory, a private `TMPDIR` and `HOME`, and an empty stdin. It does not open a terminal. A noninteractive run is not interactive verification.
 
 ## Manual review
 
-A person still has to decide whether the prose teaches the feature, whether a limitation is complete, whether an optional integration is something a caller should rely on, and whether a contract change was approved. Interactive use, including a terminal and a failed run, is not executed here.
+Static validation does not establish semantic correctness. A person still has to decide whether the prose teaches the feature, whether a limitation is complete, whether an optional integration is something a caller should rely on, and whether a contract change was approved. Interactive use, including a terminal and a failed run, is not executed here.

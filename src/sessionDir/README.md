@@ -38,7 +38,7 @@ Names are lowercased and sanitized to `[a-z0-9._-]`. `.`, `..`, and names starti
 | `runtime_hasSubdir` | `<name>` | True if that name is tracked |
 | `runtime_subdirCreate` | `<name>` | Create and track a subdir. Empty or duplicate name fails |
 | `runtime_purge` | `<name>`… | Remove those tracked subdirs. Unknown names are skipped. Stops on the first `rm` failure; that name stays tracked. The session dir stays. No names is an error |
-| `runtime_purgeAll` | — | Remove the session directory and drop every tracked name |
+| `runtime_purgeAll` | — | Remove the session directory while its identity still matches, then drop every tracked name. If the identity changed and the directory remains, warn and return 1 |
 
 ### Examples
 

@@ -1,6 +1,6 @@
 # Contributing
 
-Verified interpreters: Bash 5.3.0 and 5.3.20. 5.3.0 is the minimum and the required `selftest`. 5.3.20 is the latest upstream release; CI runs it and it is not a required check. Bash 5.2 and older are unsupported: `essentials_init` returns before it sources 5.3 syntax.
+Verified interpreters: Bash 5.3.0 and 5.3.20. 5.3.0 is the minimum and the required `selftest`. 5.3.20 is the latest upstream release. The `main` ruleset also requires `shellcheck`, `docs`, `build (5.3.0)`, `build (5.3.20)`, and `compat (5.3.20)`. Bash 5.2 and older are unsupported: `essentials_init` returns before it sources 5.3 syntax.
 
 Runtime commands are Bash 5.3, `mkdir`, `rm`, `chmod`, `dirname`, GNU `stat`, `sort`, `mapfile`, `flock`, `cat`, `head`, and `tail`. `sessionDir` also reads `/dev/urandom`. `stty`, `dd`, `tput`, `sudo`, `mkfifo`, `mv`, `sleep`, and `kill` are used only when that feature runs. BashProbe is not a runtime dependency.
 

@@ -7,7 +7,7 @@ BashFoundry is the Bash 5.3 runtime loaded by `src/essentials.sh`. Public names 
 - `declare -f` is for a name chosen at runtime. It is not a test for logger, chrome, task, prompt, tty, ui, or the event bus.
 - Do not add a Nix dependency, a BashProbe dependency in the runtime, or a fallback for a missing feature.
 - `local -n` is for arrays. Pass the original array name into callees.
-- Do not weaken tests. Run `bash dev/selftest.sh` and `bash dev/shellcheck.sh` on Bash 5.3. CI fetches the BashProbe SHA in `dev/pins.sh` with no credential and refuses `BASHPROBE_LOCAL`. A local override is only for a checkout of that same tree.
+- Do not weaken tests. Run `bash dev/selftest.sh` and `bash dev/shellcheck.sh` on Bash 5.3.0 and on the latest version in `dev/compatibility/versions.txt`. CI fetches the BashProbe SHA in `dev/pins.sh` with no credential and refuses `BASHPROBE_LOCAL`. A local override is only for a checkout of that same tree. Do not claim an older Bash is supported. `essentials_init` must return the 5.3 error before later files are sourced.
 - ShellCheck warnings are fixed or commented at the site. Do not add a global disable.
 - Update `CHANGELOG.md` when behaviour changes. Do not move an existing tag.
 

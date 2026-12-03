@@ -26,8 +26,8 @@ Load every module, or name the ones you want. The loader pulls in what those mod
 
 | Bash | |
 |------|--|
-| 5.3.0 | Verified |
-| 5.3.20 | Unverified |
+| 5.3.0 | Verified. Minimum. |
+| 5.3.20 | Verified. Latest upstream release. |
 | Older than 5.3 | Unsupported |
 
 Initialization returns on Bash older than 5.3, before it loads syntax those versions cannot parse.

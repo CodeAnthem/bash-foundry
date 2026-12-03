@@ -1,0 +1,4 @@
+# The first line is the required selftest interpreter. Later lines run in
+# parallel and are not required checks. Do not move 5.3.0 off the first line.
+5.3.0
+5.3.20

@@ -77,17 +77,92 @@ _dev_bash_patch_id() {
     awk -v s="$series" '$1 == s { print }' "$sums" | sha256sum | awk '{ print $1 }'
 }
 
-_dev_bash_stamp_ok() {
-    local dest="$1" version="$2" sha="$3" patch_id="$4" bin stamp got
+# Platform, architecture, configure flags, and the signing-key file.
+# A change is a new build, not a trusted reuse.
+_dev_bash_identity() {
+    local version="$1" cflags key
+    cflags="$(_dev_bash_cflags "$version")"
+    [[ -n "$cflags" ]] || cflags=none
+    key="$(sha256sum "${_COMPAT_DIR}/gnu-bash-maintainer.asc" | awk '{print $1}')"
+    printf 'platform %s\narch %s\ncflags %s\nkey %s\n' \
+        "$(uname -s)" "$(uname -m)" "$cflags" "$key"
+}
+
+_dev_bash_stamp_text() {
+    local version="$1" sha="$2" patch_id="$3"
+    printf 'version %s\ntarball %s\npatches %s\n%s' \
+        "$version" "$sha" "$patch_id" "$(_dev_bash_identity "$version")"
+}
+
+# 0 private, 1 unsafe, 2 missing. Does not execute.
+_dev_bash_node() {
+    local path="$1" kind="$2"
+    if [[ -L "$path" ]]; then
+        printf 'refusing symlink bash cache %s\n' "$path" >&2
+        return 1
+    fi
+    if [[ ! -e "$path" ]]; then
+        return 2
+    fi
+    if ! _dev_bash_owned "$path"; then
+        printf 'refusing bash cache owned by another user: %s\n' "$path" >&2
+        return 1
+    fi
+    if ! _dev_bash_private "$path"; then
+        printf 'refusing writable bash cache %s\n' "$path" >&2
+        return 1
+    fi
+    if [[ "$kind" == dir ]]; then
+        [[ -d "$path" ]] || {
+            printf 'refusing bash cache %s\n' "$path" >&2
+            return 1
+        }
+    else
+        [[ -f "$path" ]] || {
+            printf 'refusing bash cache %s\n' "$path" >&2
+            return 1
+        }
+    fi
+}
+
+# Cache root, interpreter prefix, the bin directory, the binary, and the stamp.
+# 0 safe, 1 unsafe, 2 incomplete. Does not execute.
+_dev_bash_tree() {
+    local root="$1" dest="$2" bin="$3" stamp="$4" one=0
+    [[ "$dest" == "$root/bash-"* && "$bin" == "$dest/bin/bash" && "$stamp" == "$dest/.bash-source-stamp" ]] || {
+        printf 'refusing bash cache %s\n' "$dest" >&2
+        return 1
+    }
+    _dev_bash_node "$root" dir || one=$?
+    if ((one != 0)); then return "$one"; fi
+    one=0
+    _dev_bash_node "$dest" dir || one=$?
+    if ((one != 0)); then return "$one"; fi
+    one=0
+    _dev_bash_node "${dest}/bin" dir || one=$?
+    if ((one != 0)); then return "$one"; fi
+    one=0
+    _dev_bash_node "$bin" file || one=$?
+    if ((one != 0)); then return "$one"; fi
+    one=0
+    _dev_bash_node "$stamp" file || one=$?
+    return "$one"
+}
+
+# 0 trusted, 1 unsafe, 2 not reusable. Executes the binary only after the tree
+# and the stamp both match.
+_dev_bash_reuse() {
+    local root="$1" dest="$2" version="$3" sha="$4" patch_id="$5"
+    local bin stamp got one=0
     bin="${dest}/bin/bash"
     stamp="${dest}/.bash-source-stamp"
-    _dev_bash_private "$dest" || return 1
-    _dev_bash_private "$bin" || return 1
-    [[ -f "$bin" ]] || return 1
-    _dev_bash_private "$stamp" || return 1
-    [[ "$(cat "$stamp")" == "version ${version}"$'\n'"tarball ${sha}"$'\n'"patches ${patch_id}" ]] || return 1
+    _dev_bash_tree "$root" "$dest" "$bin" "$stamp" || one=$?
+    if ((one != 0)); then
+        return "$one"
+    fi
+    [[ "$(cat "$stamp")" == "$(_dev_bash_stamp_text "$version" "$sha" "$patch_id")" ]] || return 2
     got="$("$bin" -c 'printf "%s.%s.%s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}"')"
-    [[ "$got" == "$version" ]]
+    [[ "$got" == "$version" ]] || return 2
 }
 
 _dev_bash_apply_patches() {
@@ -138,33 +213,36 @@ dev_tools_bash() {
     local url="$BASH_SPEC_URL" sha="$BASH_SPEC_SHA" sigsha="$BASH_SPEC_SIG"
     local series="$BASH_SPEC_SERIES" from="$BASH_SPEC_FROM" to="$BASH_SPEC_TO"
     local sums="${_COMPAT_DIR}/patches.sha256"
-    local patch_id dest bin src arc sig stamp cflags
+    local patch_id dest bin src arc sig stamp cflags root decision=0
     patch_id="$(_dev_bash_patch_id "$series" "$sums")"
-    dest="${BASHFOUNDRY_TOOLS_CACHE}/bash-${version}"
+    root="${BASHFOUNDRY_TOOLS_CACHE}"
+    dest="${root}/bash-${version}"
     bin="${dest}/bin/bash"
-    src="${BASHFOUNDRY_TOOLS_CACHE}/src/bash-${version}"
-    arc="${BASHFOUNDRY_TOOLS_CACHE}/bash-${version}.tar.gz"
+    src="${root}/src/bash-${version}"
+    arc="${root}/bash-${version}.tar.gz"
     sig="${arc}.sig"
     stamp="${dest}/.bash-source-stamp"
-    if [[ -L "$dest" ]]; then
-        printf 'refusing symlink bash cache %s\n' "$dest" >&2
-        return 1
-    fi
-    if [[ -e "$dest" ]]; then
-        if ! _dev_bash_owned "$dest"; then
-            printf 'refusing bash cache owned by another user: %s\n' "$dest" >&2
-            return 1
-        fi
-        if _dev_bash_stamp_ok "$dest" "$version" "$sha" "$patch_id"; then
-            printf 'bash %s cache warm\n' "$version" >&2
+    if [[ -e "$root" || -L "$root" || -e "$dest" || -L "$dest" ]]; then
+        _dev_bash_reuse "$root" "$dest" "$version" "$sha" "$patch_id" || decision=$?
+        if ((decision == 0)); then
+            printf 'bash %s trusted cache\n' "$version" >&2
             # dev/tools.sh prints this after the function returns.
             # shellcheck disable=SC2034
             BASH_BIN="$bin"
             return 0
         fi
-        rm -rf "$dest"
+        if ((decision == 1)); then
+            return 1
+        fi
+        if [[ -L "$dest" ]]; then
+            printf 'refusing symlink bash cache %s\n' "$dest" >&2
+            return 1
+        fi
+        if [[ -e "$dest" ]]; then
+            rm -rf "$dest"
+        fi
     fi
-    printf 'bash %s cache cold\n' "$version" >&2
+    printf 'bash %s signature verification\n' "$version" >&2
     _dev_linux_x64 || {
         printf 'Build Bash %s on Linux x86_64, or put that bash first on PATH.\n' "$version" >&2
         return 1
@@ -201,8 +279,13 @@ dev_tools_bash() {
         make install
     )
     chmod -R go-w "$dest"
-    printf 'version %s\ntarball %s\npatches %s\n' "$version" "$sha" "$patch_id" >"$stamp"
+    chmod go-w "$root"
+    _dev_bash_stamp_text "$version" "$sha" "$patch_id" >"$stamp"
     chmod go-w "$stamp"
+    if ! _dev_bash_tree "$root" "$dest" "$bin" "$stamp"; then
+        printf 'refusing bash cache %s\n' "$dest" >&2
+        return 1
+    fi
     local got
     got="$("$bin" -c 'printf "%s.%s.%s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}"')"
     if [[ "$got" != "$version" ]]; then

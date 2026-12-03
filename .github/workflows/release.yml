@@ -57,6 +57,8 @@ jobs:
           ref: ${{ inputs.sha }}
       - name: shellcheck
         run: bash dev/shellcheck.sh
+      - name: cache trust
+        run: bash dev/compatibility/cache_TEST.sh
 
   build:
     needs: [guard, versions]

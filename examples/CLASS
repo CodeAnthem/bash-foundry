@@ -1,0 +1,16 @@
+# Documentation smoke runs only `run`. Integration and helpers are syntax-checked.
+run ui/ui.sh
+run prompt/prompt.sh
+run prompt/multiline-interrupt.sh
+run task/task.sh
+run console/console.sh
+run chrome/chrome.sh
+run keepsake/keepsake.sh
+run rootReexec/rootReexec.sh
+integration keepsake/verify.sh
+integration keepsake/guard.sh
+integration keepsake/privilege.sh
+integration keepsake/isolate.sh
+helper keepsake/host-bash.sh
+helper keepsake/commands/pack.sh
+helper keepsake/commands/list.sh

@@ -5,6 +5,7 @@ set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd -- "${here}/../.." && pwd)"
 logs="$(mktemp -d)"
+trap 'rm -rf -- "$logs"' EXIT
 enable=false
 [[ "${1:-}" == --enable ]] && enable=true
 
@@ -27,7 +28,8 @@ essentials_init "$@" || exit 1
 
 if [[ "$enable" == true && "$(id -u)" -eq 0 ]]; then
     printf 'euid 0\n'
+    printf 'bash %s.%s.%s\n' "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}"
+    printf 'args %s\n' "$*"
 else
     printf 'root re-exec is off\n'
 fi
-rm -rf -- "$logs"

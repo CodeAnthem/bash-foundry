@@ -18,7 +18,7 @@
 | sessionDir | stage directory, then purge | no `keepsake_*` directory remains |
 | importer | `commands/*.sh` | pack and list come from those files |
 | bashVersion | `--require 9 0` | status 1 and the BashVersion error |
-| rootReexec | [rootReexec.sh](../rootReexec/rootReexec.sh) | `--enable` continues as root through sudo. A sudo that exits non-zero does not report root. Without `--enable` it stays off |
+| rootReexec | [rootReexec.sh](../rootReexec/rootReexec.sh) | `verify.sh` checks a sudo that exits non-zero and the disabled case. `isolate.sh` is the unprivileged-to-root check, and only inside its private mount namespace |
 
 `.` and `..` are rejected before pack or list touches an archive path. [multiline-interrupt.sh](../prompt/multiline-interrupt.sh) sends a real interrupt: status 130, the `exit` hook once, the `exitError` hook once, and the same terminal settings afterwards.
 

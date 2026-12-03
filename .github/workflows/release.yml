@@ -116,7 +116,11 @@ jobs:
       - name: selftest
         run: bash dev/selftest.sh
       - name: demonstration
-        run: bash examples/keepsake/verify.sh
+        run: |
+          bash examples/keepsake/guard.sh
+          bash examples/keepsake/verify.sh
+      - name: privilege
+        run: bash examples/keepsake/isolate.sh
 
   compat:
     needs: [guard, versions, build]
@@ -144,7 +148,11 @@ jobs:
       - name: selftest
         run: bash dev/selftest.sh
       - name: demonstration
-        run: bash examples/keepsake/verify.sh
+        run: |
+          bash examples/keepsake/guard.sh
+          bash examples/keepsake/verify.sh
+      - name: privilege
+        run: bash examples/keepsake/isolate.sh
 
   publish:
     needs: [shellcheck, docs, selftest, compat]

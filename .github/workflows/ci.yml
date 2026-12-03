@@ -85,7 +85,11 @@ jobs:
       - name: selftest
         run: bash dev/selftest.sh
       - name: demonstration
-        run: bash examples/keepsake/verify.sh
+        run: |
+          bash examples/keepsake/guard.sh
+          bash examples/keepsake/verify.sh
+      - name: privilege
+        run: bash examples/keepsake/isolate.sh
       - name: fail log
         if: failure()
         run: |
@@ -124,7 +128,11 @@ jobs:
       - name: selftest
         run: bash dev/selftest.sh
       - name: demonstration
-        run: bash examples/keepsake/verify.sh
+        run: |
+          bash examples/keepsake/guard.sh
+          bash examples/keepsake/verify.sh
+      - name: privilege
+        run: bash examples/keepsake/isolate.sh
       - name: fail log
         if: failure()
         run: |

@@ -4,11 +4,27 @@ set -euo pipefail
 
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd -- "${here}/../.." && pwd)"
+# shellcheck source=host-bash.sh
+source "${here}/host-bash.sh"
 interp="${BASH:-bash}"
 fail() {
     printf 'verify: %s\n' "$*" >&2
     exit 1
 }
+host_before="$(host_bash_stamp)"
+direct="" happy="" cancel="" broken="" reexec_home="" stub="" mark="" wrapper=""
+cleanup() {
+    local rc=$?
+    rm -rf -- ${direct:+"$direct"} ${happy:+"$happy"} ${cancel:+"$cancel"} \
+        ${broken:+"$broken"} ${reexec_home:+"$reexec_home"} ${stub:+"$stub"} \
+        ${mark:+"$mark"} ${wrapper:+"$wrapper"}
+    if [[ "$(host_bash_stamp)" != "$host_before" ]]; then
+        printf 'verify: changed the installed interpreter\n' >&2
+        exit 1
+    fi
+    exit "$rc"
+}
+trap cleanup EXIT
 
 need() {
     local path="$1"
@@ -137,28 +153,8 @@ chmod 644 "${broken}/src/secret.txt" || true
 absent "${broken}/archives/notes/MANIFEST"
 no_session "$broken"
 
-printf 'verify: root re-exec\n' >&2
-[[ "$(id -u)" -ne 0 ]] || fail "this check must start unprivileged"
+printf 'verify: privileged re-exec unavailable outside the isolated namespace\n' >&2
 reexec_home="$(mktemp -d)"
-# sudo resolves bash on secure_path, not PATH. Point that bash at this interpreter.
-cat >"${reexec_home}/bash" <<EOF
-#!/bin/sh
-exec $(printf '%q' "$interp") "\$@"
-EOF
-chmod +x "${reexec_home}/bash"
-set +e
-sudo -n install -m 755 "${reexec_home}/bash" /usr/local/bin/bash 2>"${reexec_home}/install.err"
-install_rc=$?
-set -e
-[[ "$install_rc" -eq 0 ]] || fail "pinned bash is not on sudo's path rc=$install_rc stderr=$(printf '%q' "$(cat "${reexec_home}/install.err")")"
-set +e
-reexec_out="$(TMPDIR="$reexec_home" "$interp" "${root}/examples/rootReexec/rootReexec.sh" --enable 2>"${reexec_home}/err")"
-reexec_rc=$?
-set -e
-[[ "$reexec_rc" -eq 0 ]] || fail "re-exec rc=$reexec_rc stderr=$(printf '%q' "$(cat "${reexec_home}/err")")"
-[[ "$reexec_out" == *'euid 0'* ]] || fail "re-exec did not continue as root"
-[[ "$reexec_out" == *'continued as root'* ]] || fail "re-exec did not come back through sudo"
-grep -q 'Root required' "${reexec_home}/err" || fail "re-exec did not ask for root"
 
 printf 'verify: sudo refusal\n' >&2
 stub="$(mktemp -d)"
@@ -193,5 +189,4 @@ set -e
 [[ "$(grep -c 1 "${mark}/exit" 2>/dev/null || true)" -eq 1 ]] || fail "exit hook count"
 [[ "$(grep -c 1 "${mark}/exitError" 2>/dev/null || true)" -eq 1 ]] || fail "exitError hook count"
 
-rm -rf -- "$direct" "$happy" "$cancel" "$broken" "$reexec_home" "$stub" "$mark" "$wrapper"
 printf 'verify: ok\n' >&2

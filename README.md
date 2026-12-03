@@ -71,6 +71,10 @@ The logger line looks like this:
 
 Leave `ESSENTIALS_MODULES` unset to load every module. The programs in `examples/` show the UI, prompts, tasks, a single console line, and the framed screen.
 
+[Keepsake](examples/keepsake/keepsake.sh) backs up a directory of synthetic notes. [examples/keepsake/verify.sh](examples/keepsake/verify.sh) drives that program on a pseudo-terminal: a bad menu choice, a bad archive name, a declined replace, a cancel, and a file that cannot be read. The picture is a rendering of that captured session.
+
+![Keepsake packing and listing notes](examples/keepsake/recordings/pack.png)
+
 ## Documentation
 
 | | |

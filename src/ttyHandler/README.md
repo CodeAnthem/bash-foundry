@@ -70,6 +70,8 @@ Quote `[` `]` `*` so the caller’s glob does not eat them. A leftover that star
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 tty_guardEnable
 tty_begin

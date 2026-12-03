@@ -6,6 +6,7 @@ source. They do not judge whether the prose is right. That review is described
 in docs/checks.md.
 """
 
+import hashlib
 import os
 import re
 import subprocess
@@ -223,6 +224,67 @@ def relative_links(path):
     return missing
 
 
+EXAMPLE_KINDS = {"run", "integration", "helper"}
+
+
+def interpreter_stamp():
+    """Identity of the installed Bash. Absence is an identity."""
+    path = Path("/usr/local/bin/bash")
+    if not path.exists() and not path.is_symlink():
+        return "absent"
+    info = path.lstat()
+    if path.is_symlink():
+        body = os.readlink(path)
+        kind = "link"
+    elif path.is_file():
+        body = hashlib.sha256(path.read_bytes()).hexdigest()
+        kind = "file"
+    else:
+        body = ""
+        kind = "other"
+    return (info.st_dev, info.st_ino, info.st_size, kind, body)
+
+
+def example_classes(root):
+    """Return ({relative path: kind}, failures). Every shell file needs one row."""
+    examples = root / "examples"
+    if not examples.is_dir():
+        return {}, []
+    found = sorted(
+        path.relative_to(examples).as_posix()
+        for path in examples.rglob("*.sh")
+        if path.is_file()
+    )
+    failures = []
+    listed = {}
+    manifest = examples / "CLASS"
+    if not manifest.is_file():
+        if found:
+            failures.append("examples/CLASS is missing")
+        return listed, failures
+    for lineno, raw in enumerate(manifest.read_text().splitlines(), 1):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) != 2 or parts[0] not in EXAMPLE_KINDS:
+            failures.append(
+                f"examples/CLASS:{lineno}: expected 'run|integration|helper path'"
+            )
+            continue
+        kind, rel = parts
+        if rel in listed:
+            failures.append(f"examples/CLASS:{lineno}: duplicate {rel}")
+        listed[rel] = kind
+    for rel in found:
+        if rel not in listed:
+            failures.append(f"unclassified example {rel}")
+    for rel in listed:
+        if rel not in found:
+            failures.append(f"examples/CLASS names missing {rel}")
+    return listed, failures
+
+
 def run_isolated(script, root):
     """Run one program with a private temp directory. Stdin is not a terminal."""
     with tempfile.TemporaryDirectory() as temp:
@@ -384,14 +446,24 @@ def check(root):
         failures.extend(relative_links(path))
     examples = root / "examples"
     if examples.is_dir():
+        listed, class_failures = example_classes(root)
+        failures.extend(class_failures)
+        before = interpreter_stamp()
         for path in sorted(examples.rglob("*.sh")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(examples).as_posix()
             syntax = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
             if syntax.returncode != 0:
                 fail(failures, f"{path.relative_to(root)}: bash -n failed\n{syntax.stderr}")
                 continue
+            if class_failures or listed.get(rel) != "run":
+                continue
             message = run_isolated(path, root)
             if message:
                 failures.append(message)
+        if interpreter_stamp() != before:
+            fail(failures, "documentation examples changed /usr/local/bin/bash")
     failures.extend(run_fences(root))
     return failures
 

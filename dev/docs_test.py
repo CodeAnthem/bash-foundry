@@ -43,6 +43,7 @@ def tree(root, api="alpha_go", example=None, link="docs/runtime.md"):
     write(root / "README.md", f"[runtime]({link})\n")
     if example is not None:
         write(root / "examples" / "run.sh", example)
+        write(root / "examples" / "CLASS", "run run.sh\n")
 
 
 def expect(label, failures, needle):
@@ -140,6 +141,30 @@ def main():
         runtime += "| beta | — | — | — |\n"
         write(wrong_optional / "docs" / "runtime.md", runtime)
         expect("wrong optional", docs.check(wrong_optional), "optional column")
+
+        bare = root / "bare"
+        tree(bare)
+        write(bare / "examples" / "extra.sh", "#!/usr/bin/env bash\nexit 0\n")
+        expect("unclassified example", docs.check(bare), "examples/CLASS is missing")
+
+        omitted = root / "omitted"
+        tree(omitted, example="#!/usr/bin/env bash\nexit 0\n")
+        write(omitted / "examples" / "extra.sh", "#!/usr/bin/env bash\nexit 0\n")
+        expect("omitted example", docs.check(omitted), "unclassified example extra.sh")
+
+        held = root / "held"
+        tree(held)
+        write(held / "examples" / "hold.sh", "#!/usr/bin/env bash\nexit 1\n")
+        write(held / "examples" / "CLASS", "integration hold.sh\n")
+        held_failures = docs.check(held)
+        if held_failures:
+            raise SystemExit("integration example was executed\n" + "\n".join(held_failures))
+
+        syntax = root / "syntax"
+        tree(syntax)
+        write(syntax / "examples" / "bad.sh", "#!/usr/bin/env bash\nif\n")
+        write(syntax / "examples" / "CLASS", "helper bad.sh\n")
+        expect("helper syntax", docs.check(syntax), "bash -n failed")
     print("OK", file=sys.stderr)
 
 

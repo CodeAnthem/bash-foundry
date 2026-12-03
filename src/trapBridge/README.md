@@ -42,6 +42,8 @@ When presets are on, register with `eventRegister`, not `trapRegister EXIT`:
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 onInt() { warn "interrupted"; trapRequestExit 130; }
 trapRegister INT onInt 10

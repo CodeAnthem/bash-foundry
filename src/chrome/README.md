@@ -72,6 +72,8 @@ Keys this feature reads from `essentials_config` (defaults from source). The con
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 tty_guardEnable
 chrome_begin "Disk"

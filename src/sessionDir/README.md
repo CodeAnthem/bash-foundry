@@ -42,6 +42,8 @@ Names are lowercased and sanitized to `[a-z0-9._-]`. `.`, `..`, and names starti
 
 ### Examples
 
+Keepsake uses this feature: [keepsake.sh](../../examples/keepsake/keepsake.sh). The [coverage matrix](../../examples/keepsake/COVERAGE.md) names the check.
+
 ```bash
 runtime_subdirCreate work
 onClean() { runtime_purgeAll; }

@@ -25,6 +25,8 @@ Prefix must match `^[A-Za-z_][A-Za-z0-9_]*$`. Unset named vars are skipped.
 
 ### Examples
 
+The focused program is [rootReexec.sh](../../examples/rootReexec/rootReexec.sh). Keepsake does not restart as root.
+
 ```bash
 essentials_config[ROOTREEXEC_ROOT]=true
 essentials_config[ROOTREEXEC_SCRIPT]="$0"

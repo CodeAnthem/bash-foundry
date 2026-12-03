@@ -7,7 +7,7 @@ Check this Bash against a major and minor, and stop essentials when it is too ol
 
 ## Use
 
-Bootstrap lives in the [parent README](../README.md). Init passes `BASHVERSION_MAJOR` and `BASHVERSION_MINOR` to `bashVersion_check` and returns that result. A failure fails the source. Major `0` returns 0 before that call, so the check does not run.
+Loading is described in the [runtime guide](../../docs/runtime.md). Init passes `BASHVERSION_MAJOR` and `BASHVERSION_MINOR` to `bashVersion_check` and returns that result. A failure fails the source. Major `0` returns 0 before that call, so the check does not run.
 
 Patch is ignored: `5.3.0` satisfies major `5`, minor `3`.
 

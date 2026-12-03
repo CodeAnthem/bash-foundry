@@ -8,7 +8,7 @@ Turns bash traps into events. Does not alias `trap`.
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 `trapRegister INT fn` creates event `trap.INT`, registers `fn`, and installs one dispatcher for INT. The hook’s `$1` is `$?` from when the trap fired. `trapRequestExit <status>` during that dispatch exits with the first status after the hooks and the previous handler. The last `trapUnregister` restores the previous trap (or the default). A later raw `trap` still last-wins.
 
@@ -20,7 +20,7 @@ Presets add EXIT lifecycle events. They do not install INT or TERM.
 |-----|---------|---------|
 | `TRAP_PRESETS` | `false` | `true` creates `exit` / `exitError` / `exitClean` and keeps an EXIT trap |
 
-Map is filled in the [parent README](../README.md).
+The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 ### API
 
@@ -28,6 +28,7 @@ Map is filled in the [parent README](../README.md).
 |------|-----------|--------|
 | `trapRegister` | `<signal>` `<func>` `[priority]` | Map to `trap.<SIGNAL>`, `eventRegister`, install the dispatcher. Default priority `50`. Hook `$1` is the status |
 | `trapUnregister` | `<signal>` `<func>` | Remove that hook. Restore the previous trap when none remain |
+| `trapRequestExit` | `<status>` | During a signal dispatch, exit with that status after the remaining hooks and the previous handler. The first status wins. Accepts a decimal status from 0 through 255. Outside a dispatch, returns 1 |
 
 Signals: `INT`/`SIGINT`, `TERM`/`SIGTERM`, `EXIT`, or any name `trap` accepts. A `SIG` prefix is stripped.
 
@@ -42,14 +43,14 @@ When presets are on, register with `eventRegister`, not `trapRegister EXIT`:
 ### Examples
 
 ```bash
-onInt() { warn "interrupted"; exit 130; }
+onInt() { warn "interrupted"; trapRequestExit 130; }
 trapRegister INT onInt 10
 
-onExit() { rm -f "${TMPFILE:-}"; }
+onExit() { rm -f -- "${tmp:-}"; }
 eventRegister exit onExit 50
 ```
 
-A signal hook replaces the default disposition. `exit` from the hook if the process should die. A subshell that inherits the trap does not run hooks. A signal during an event returns without starting another event; EXIT still runs. The exit sequence runs once per shell.
+A signal hook replaces the default disposition. Call `trapRequestExit` from the hook when the process should exit after the other hooks. A direct `exit` skips that sequence. A subshell that inherits the trap does not run hooks. A signal during an event returns without starting another event; EXIT still runs. The exit sequence runs once per shell.
 
 ## Design
 

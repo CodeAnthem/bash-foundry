@@ -2,14 +2,14 @@
 
 Prints one finished line on stdout or stderr, and steps aside when a task owns the current line.
 
-[![uses task](https://img.shields.io/badge/uses-task-2ea44f?style=flat-square)](../task/README.md)
+![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
 
 ## Use
 
 Pass one string. If a task line is open, that line is cleared, this line is printed with a newline, and the task line is drawn again. Stderr always does this. Stdout does it when stdout is a terminal, or when stdout and stderr are the same stream. If no task is open, or `taskYield` is not defined, the line is printed and that is all. Returns 0.
 
-Levels, colour, and log files stay in the logger. Bootstrap lives in the [parent README](../README.md).
+Levels, colour, and log files stay in the logger. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 ### API
 

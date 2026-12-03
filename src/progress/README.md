@@ -2,13 +2,12 @@
 
 Progress bar. `progress_render` builds the string (chrome rows use it); `progress_begin` / `progress_set` / `progress_end` draw one CR line on stderr like task does. Does not prompt.
 
-[![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Close every `progress_begin` with `progress_end` or `progress_cancel` before `ui_section`. Do not run a task line and a progress line at the same time — both own the CR line.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Close every `progress_begin` with `progress_end` or `progress_cancel` before `ui_section`. Do not run a task line and a progress line at the same time — both own the CR line.
 
 Works the same inside a [chrome](../chrome/README.md) body or on a plain console. For a bar pinned in a chrome bar use `chrome_setFooter <i> -t progress`.
 
@@ -62,4 +61,4 @@ Do not:
 
 ### Tests
 
-`progress_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`progress_TEST.sh` is part of `bash dev/selftest.sh`. `examples/chrome/chrome.sh` paints a progress row.

@@ -2,12 +2,12 @@
 
 Leveled console, scoped log files, and a compose file that merges several scopes.
 
-[![uses console](https://img.shields.io/badge/uses-console-2ea44f?style=flat-square)](../console/README.md)
-![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
+![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)
+![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 A **scope** is a named log file under `LOG_ROOT`. `logger_scopeCreate` makes it current. Later `info` / `warn` / … with the default destination write there. Switch with `logger_scopeSet`. One scope per workstream. Every file write also appends to `all`.
 
@@ -15,7 +15,7 @@ A **scope** is a named log file under `LOG_ROOT`. `logger_scopeCreate` makes it 
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|
@@ -59,10 +59,10 @@ Severities, high to low: `fatal` `error` `warn` `info` `debug` `verbose`. `log` 
 ```bash
 logger_scopeCreate "Disk" "disk"
 info "partitioned"
-logger_scopeCreate "Nix" "nix"
+logger_scopeCreate "Build" "build"
 info "built"
 logger_composeWrite "operator: used default swap"
-logger_compose "Install" "disk" "nix"
+logger_compose "Install" "disk" "build"
 logger_composeRead
 ```
 
@@ -80,7 +80,7 @@ No calls to scriptInfo, eventBus, or bashVersion. Syntax here is nameref and `${
 
 Globals that must stay: `__LOGGER_LEVELS` / `__LOGGER_LEVEL_SET`, quiet + stderr maps, `__LOGGER_SCOPE_{CURRENT,TITLES,PATHS,ROOT,ALL_PATH}`, `__LOGGER_ERROR_COUNT` / `__LOGGER_WARN_COUNT`, `LOG_COLOR`. File writes use `ALL_PATH`.
 
-No subshells. The compose append is a `{ …; } >> file` group.
+Command substitutions resolve paths, ownership, and a compose section. The compose append stays a `{ …; } >> file` group.
 
 Do not:
 

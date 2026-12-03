@@ -2,13 +2,12 @@
 
 In-progress line, spinner, OK/FAIL. Vacates the CR line on `ui.line.take`. Does not prompt.
 
-[![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
 ![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Close every start with `taskOk`, `taskFail`, or `taskCancel` before `ui_section`.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Close every start with `taskOk`, `taskFail`, or `taskCancel` before `ui_section`.
 
 ### Config
 
@@ -63,4 +62,4 @@ Do not:
 
 ### Tests
 
-`task_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`task_TEST.sh` is part of `bash dev/selftest.sh`. `examples/task/task.sh` is a runnable program.

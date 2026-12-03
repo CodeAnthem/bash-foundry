@@ -2,7 +2,7 @@
 
 One `prompt` command. Interaction only: no regex, trim, or wizard steps. TTY policy is [ttyHandler](../ttyHandler/README.md).
 
-[![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
+[![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
 [![uses trapBridge](https://img.shields.io/badge/uses-trapBridge-2ea44f?style=flat-square)](../trapBridge/README.md)
 [![uses ttyHandler](https://img.shields.io/badge/uses-ttyHandler-2ea44f?style=flat-square)](../ttyHandler/README.md)
 [![uses ui](https://img.shields.io/badge/uses-ui-2ea44f?style=flat-square)](../ui/README.md)
@@ -10,13 +10,13 @@ One `prompt` command. Interaction only: no regex, trim, or wizard steps. TTY pol
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Do not capture `prompt`. The caller validates and decides what Back means. Empty multi-select is success — the caller enforces “at least N”.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Do not capture `prompt`. The caller validates and decides what Back means. Empty multi-select is success — the caller enforces “at least N”.
 
 `prompt` fires `ui.line.take` first so a CR widget can vacate. It does not name task. After a successful parse it runs `prompt.pre`, and after the question it runs `prompt.post`. Both are skipped while another `eventRun` is already on the stack. A hook failure does not fail the prompt. When [chrome](../chrome/README.md) is on: `chrome_repin` runs after stty, mouse reporting is off for cooked/hidden sessions, and the session end jumps the body back to the live tail (`chrome_follow`).
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|
@@ -25,6 +25,10 @@ Keys this feature reads from `essentials_config` (defaults from source). Map is 
 Color follows `__UI_COLOR` unless `--plain` / `--no-color` / `NO_COLOR`.
 
 ### API
+
+| Call | Arguments | Effect |
+|------|-----------|--------|
+| `prompt` | `[flags] [message]` | Ask one question. Sets `UI_PROMPT_RESULT` and `UI_PROMPT_ACTION` |
 
 Type defaults to `text` when a message is given. Remaining args are the message unless `--message` is set. Sets `UI_PROMPT_RESULT` and `UI_PROMPT_ACTION`.
 
@@ -62,10 +66,13 @@ Select: arrows or `1-9` move, Enter submits the cursor. Multi-select: Space/`1-9
 ```bash
 trapRegister INT taskOnInt
 tty_guardEnable
+declare -a envs=(prod stage)
+declare -a features=(logs metrics)
+declare -a chosen=(logs)
 prompt --type confirm -b "Proceed?"
 prompt --type select --options envs -b "Environment"
-prompt --type multi-select --options feats --selected pre -b "Features"
-prompt --type text --default nixos "Hostname"
+prompt --type multi-select --options features --selected chosen -b "Features"
+prompt --type text --default web "Hostname"
 ```
 
 ## Design
@@ -95,4 +102,4 @@ Do not:
 
 ### Tests
 
-`prompt_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`prompt_TEST.sh` is part of `bash dev/selftest.sh`. `examples/prompt/prompt.sh` is a runnable program.

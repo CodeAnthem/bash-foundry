@@ -2,19 +2,18 @@
 
 Format toolkit: indent, color, rows, banner/section. Owns the screen events. Does not prompt or animate.
 
-[![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
-[![uses scriptInfo](https://img.shields.io/badge/uses-scriptInfo-2ea44f?style=flat-square)](../scriptInfo/README.md)
+![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 Printers write stderr. Before a block that needs the current line, fire `ui.line.take`. `ui_section` fires `ui.section.begin` before it clears. Step hooks those; other features may too.
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|
@@ -77,4 +76,4 @@ Do not:
 
 ### Tests
 
-`ui_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`ui_TEST.sh` is part of `bash dev/selftest.sh`. `examples/ui/ui.sh` is a runnable program.

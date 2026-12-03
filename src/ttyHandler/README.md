@@ -2,13 +2,13 @@
 
 Session TTY policy: what the keyboard can do, and restore it on EXIT. Does not prompt.
 
-[![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
-![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
+[![uses trapBridge](https://img.shields.io/badge/uses-trapBridge-2ea44f?style=flat-square)](../trapBridge/README.md)
+![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Guard is **off** until `tty_guardEnable`, which registers restore before it changes the terminal. Init does not install TSTP. UI/`prompt` choose *when* to change policy; this feature only applies it.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Guard is **off** until `tty_guardEnable`, which registers restore before it changes the terminal. Init does not install TSTP. UI/`prompt` choose *when* to change policy; this feature only applies it.
 
 One current **policy**:
 
@@ -20,15 +20,15 @@ One current **policy**:
 | `cbreak` | One key, no echo |
 | `allow` | One key; only the set (plus Enter / backspace) |
 
-`tty_guardEnable` once at app start (snapshot + idle). Around each prompt: `tty_begin` → preset or `tty_allow` → `tty_read` / `tty_getc` → `tty_end`. First begin (guard on) drains mash and leaves idle (cooked). EXIT already calls `tty_restore` (`TRAP_PRESETS=true`; NDS already). Do not capture `tty_read` / `tty_getc`.
+`tty_guardEnable` once at app start (snapshot + idle). Around each prompt: `tty_begin` → preset or `tty_allow` → `tty_read` / `tty_getc` → `tty_end`. First begin (guard on) drains typeahead and leaves the terminal cooked. `tty_guardEnable` registers `tty_restore` with `trapRegister EXIT`. That does not depend on `TRAP_PRESETS`. Do not capture `tty_read` or `tty_getc`.
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `TTY_EXIT_PRIORITY` | `10` | `eventRegister exit tty_restore` priority (lower runs first) |
+| `TTY_EXIT_PRIORITY` | `10` | Priority passed to `trapRegister EXIT tty_restore`. Lower runs first |
 | `TTY_ALLOW_SUSPEND` | `false` | `false`: Ctrl+Z exits and the EXIT hooks restore the terminal. `true`: Ctrl+Z suspends |
 
 ### API
@@ -88,13 +88,13 @@ tty_end
 
 - Prompt text, paste, and validation stay in [prompt](../prompt/README.md).
 - Charset names are keystrokes, not valid ports or IPs.
-- Register `exit`, not `exitClean`. Drain: never `while read -t 0`.
-- `TTY_ALLOW_SUSPEND=false` traps TSTP, cancels an open task, and exits 148 so EXIT still runs `chrome_end` and `tty_restore`. SIGSTOP cannot be caught.
+- `tty_guardEnable` registers `tty_restore` on EXIT. It does not use the preset events `exit` or `exitClean`. Drain: never `while read -t 0`.
+- `TTY_ALLOW_SUSPEND=false` registers TSTP. The handler cancels an open task and calls `trapRequestExit 148`, so EXIT still runs `chrome_end` and `tty_restore`. SIGSTOP cannot be caught.
 - Sliced reads exist because bash defers traps while a builtin `read` blocks and has one read timer: a trap that needs to paint (chrome WINCH) sets a flag while `__TTY_READING` is 1 and the hook paints between slices. Without a tick the read is byte-identical to before.
 
 ## Develop
 
-Init in `ttyHandler.sh`: config → controller → presets → `eventRegister exit tty_restore`. After logger, before sessionDir. Skip `eventRegister` only if the bus is missing. `error` for caller mistakes. Restore must not `error`/`fatal`. Non-numeric `TTY_EXIT_PRIORITY` fails init. Snapshot with `${ { stty -g; } 2>/dev/null </dev/tty; }` (current shell; `stty` still execs).
+Init in `ttyHandler.sh`: config, then the controller and the presets. It does not register a trap. `tty_guardEnable` does, with `trapRegister`. `error` reports a bad priority or suspend value. Restore must not `error` or `fatal`. The `stty -g` snapshot in `tty_guardEnable` is a command substitution.
 
 Files: `ttyHandler.sh` init; `tty_controller.sh` stty/drain/read/getc/`tty_allow`; `tty_presets.sh` `tty_setPreset`.
 

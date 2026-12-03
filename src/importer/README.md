@@ -7,7 +7,7 @@ Source `*.sh` files from one directory into the current shell.
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 `import_dir` walks one directory. In each directory, `*.sh` files are sourced before subdirectories are entered. Basenames run in alphabetical order. A call in a sourced file resolves only if that function already exists: earlier in the same file, in a file already sourced, or from essentials. A later file is not pulled forward to satisfy the call.
 
@@ -15,7 +15,7 @@ Other names are skipped. Basenames matching `*_TEST.sh` are skipped unless `IMPO
 
 ### Config
 
-Key this feature reads from `essentials_config`. The map is filled in the [parent README](../README.md). Checked at init, and read again on each `import_dir`.
+Key this feature reads from `essentials_config`. The configuration map is in the [runtime guide](../../docs/runtime.md). Checked at init, and read again on each `import_dir`.
 
 | Key | Default | Meaning |
 |-----|---------|---------|
@@ -31,6 +31,8 @@ Key this feature reads from `essentials_config`. The map is filled in the [paren
 ### Examples
 
 ```bash
+dir="$(mktemp -d)"
+printf 'true\n' >"$dir/bootstrap.sh"
 import_file "$dir/bootstrap.sh"
 import_dir "$dir" --ignore 'drafts'
 ```

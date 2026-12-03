@@ -2,16 +2,16 @@
 
 Script directory, name, and version for the running program.
 
-![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)
+[![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Capture getters with `${ scriptInfo_get_name; }`.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Capture getters with `${ scriptInfo_get_name; }`.
 
 ### Config
 
-Keys this feature reads from `essentials_config`. All three are required; source has no defaults. Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config`. All three are required; source has no defaults. The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|

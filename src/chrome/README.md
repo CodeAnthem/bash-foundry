@@ -2,18 +2,14 @@
 
 Optional frame: pinned header rows, pinned footer rows, body in the middle that looks like a normal console. Off until `chrome_begin`.
 
-[![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
-[![uses progress](https://img.shields.io/badge/uses-progress-2ea44f?style=flat-square)](../progress/README.md)
-[![uses scriptInfo](https://img.shields.io/badge/uses-scriptInfo-2ea44f?style=flat-square)](../scriptInfo/README.md)
-[![uses sessionDir](https://img.shields.io/badge/uses-sessionDir-2ea44f?style=flat-square)](../sessionDir/README.md)
 [![uses trapBridge](https://img.shields.io/badge/uses-trapBridge-2ea44f?style=flat-square)](../trapBridge/README.md)
 [![uses ttyHandler](https://img.shields.io/badge/uses-ttyHandler-2ea44f?style=flat-square)](../ttyHandler/README.md)
 ![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Do not call `chrome_begin` unless you want the frame. No TTY → begin is a no-op and chrome stays off.
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Do not call `chrome_begin` unless you want the frame. No TTY → begin is a no-op and chrome stays off.
 
 While on: alt screen (`1049`) + DECSTBM keep the header and footer rows still. Logger, `ui_*`, task, progress and prompt keep writing stderr; chrome tees fd 2 (and fd 1 when it is the terminal) to the tty and into a body history. Wheel / PageUp / PageDown / Home / End at a prompt scroll that history in the body only (the terminal's own scrollbar does nothing on the alt screen); the title row shows `[history -n]` while scrolled and the view snaps back to live when the prompt ends. `ui_section` wipes the body and prints `ui_banner` at the body top; earlier sections stay reachable by scrolling up. A resize is a full redraw from history, prompt line included. Pair `chrome_end` with `tty_restore`.
 
@@ -34,14 +30,14 @@ Every row takes `-f <fg>` `-b <bg>` (`black`…`white`, `0-255`, or `reverse`); 
 
 ### Config
 
-Keys this feature reads from `essentials_config` (defaults from source). Map is filled in the [parent README](../README.md).
+Keys this feature reads from `essentials_config` (defaults from source). The configuration map is in the [runtime guide](../../docs/runtime.md).
 
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `CHROME_EXIT_PRIORITY` | `5` | `eventRegister exit chrome_end` (runs before tty restore) |
 | `CHROME_HEADER_ROWS` `CHROME_FOOTER_ROWS` | `2` / `1` | Initial row counts (0–20). Header row 0 is `title`, row 1 the subtitle |
-| `CHROME_HEADER_BG` `CHROME_HEADER_FG` | `reverse` / empty | Default bar colours: `reverse`, `black`…`white`, or `0-255` |
-| `CHROME_FOOTER_BG` `CHROME_FOOTER_FG` | `reverse` / empty | Same for the footer |
+| `CHROME_HEADER_BG` `CHROME_HEADER_FG` | `reverse` / — | Default bar colours: `reverse`, `black`…`white`, or `0-255` |
+| `CHROME_FOOTER_BG` `CHROME_FOOTER_FG` | `reverse` / — | Same for the footer |
 | `CHROME_TEMP_ROWS` | `12` | Unused by prompt (temp API only) |
 | `CHROME_HIST_MAX` | `1000` | Body history cap (lines) |
 | `CHROME_HOLD` | `false` | `true`: on exit code 0, `chrome_end` waits for one key, then closes the frame. Any other code closes at once. Ctrl+C during the wait is that key |
@@ -60,6 +56,7 @@ Keys this feature reads from `essentials_config` (defaults from source). Map is 
 | `chrome_getCols` / `chrome_getBodyRows` | — | Current width / body height (measures when off) |
 | `chrome_repin` | — | Size + DECSTBM + bars; body cursor stays. Prompt calls it after `stty` |
 | `chrome_redraw` | — | Full repaint: bars + body from history + pending prompt line. Use after something else drew on the screen |
+| `chrome_onWinch` | — | Resize hook. Redraws, unless a `tty_read` is in progress, in which case it records the resize and returns |
 | `chrome_suspend` / `chrome_resume` | — | Leave the frame (history kept, `chrome_isOn` false) / come back with a full redraw |
 | `chrome_run` | `<cmd…>` | `suspend`, run the command on the normal screen, `resume`. Returns its rc. Off → just runs it |
 | `chrome_isSuspended` | — | True between suspend and resume |
@@ -144,4 +141,4 @@ Do not:
 
 ### Tests
 
-`chrome_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`chrome_TEST.sh` is part of `bash dev/selftest.sh`. `examples/chrome/chrome.sh` is a runnable program.

@@ -2,12 +2,12 @@
 
 Named events with priority-ordered hooks.
 
-![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)
+[![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
 
 ## Use
 
-Call after essentials has loaded. Bootstrap lives in the [parent README](../README.md). Signal traps are [trapBridge](../trapBridge/README.md).
+Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md). Signal traps are [trapBridge](../trapBridge/README.md).
 
 Lower priority runs first. Same priority keeps registration order. A second `eventRegister` of the same `(name, func)` is a no-op. `return 1` is a failure, not “handled”.
 

@@ -10,4 +10,24 @@ BashFoundry is the Bash 5.3 runtime loaded by `src/essentials.sh`. Public names 
 - Do not weaken tests. Run `bash dev/selftest.sh` and `bash dev/shellcheck.sh` on Bash 5.3. CI fetches the BashProbe SHA in `dev/pins.sh` with no credential and refuses `BASHPROBE_LOCAL`. A local override is only for a checkout of that same tree.
 - ShellCheck warnings are fixed or commented at the site. Do not add a global disable.
 - Update `CHANGELOG.md` when behaviour changes. Do not move an existing tag.
+
+## Definition of done
+
+Read the feature README, `docs/runtime.md`, and the feature's tests before changing behavior.
+
+A behavioral change updates every item that the change affects:
+
+- The feature README and the API reference.
+- Configuration and compatibility documentation.
+- Feature, regression, and integration tests.
+- Examples and demonstration programs.
+- `CHANGELOG.md`.
+
+If one of those does not need to change, say so in the pull request and why.
+
+`bash dev/docs.sh` is separate from the native tests. Both must pass, with ShellCheck. The documentation check does not replace reading the prose.
+
+Do not weaken or delete an assertion to obtain a pass. Do not change an expected result to fit a defect. Do not skip a test or hide an unexpected failure. Do not reduce the Bash versions the suite runs. Do not add behavior that exists only so a test can pass. Do not claim a check passed unless that check was executed.
+
+An intentional contract change or a removed test needs maintainer approval and a written reason. Where practical, a regression test fails before the fix and passes after it.
 - Keep commits and pull requests in this repository. Do not copy private planning notes, machine paths, or demos that read another product's version file.

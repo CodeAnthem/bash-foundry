@@ -3,12 +3,12 @@
 
 keepsake_list() {
     local label="$1"
-    local dest="${KEEPSAKE_ARCHIVES}/${label}"
-    local file=""
-    [[ "$label" =~ ^[A-Za-z0-9._-]+$ ]] || {
+    local dest="" file=""
+    keepsake_label_ok "$label" || {
         ui_warn "invalid archive name"
         return 1
     }
+    dest="${KEEPSAKE_ARCHIVES}/${label}"
     [[ -d "$dest" ]] || {
         ui_warn "no such archive"
         return 1

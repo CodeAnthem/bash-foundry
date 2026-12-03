@@ -9,7 +9,7 @@
 | trapBridge | INT during the menu, and the exit presets | cancel exits 130 and removes the scratch directory |
 | scriptInfo | banner and manifest | manifest contains `version 0.1.0` |
 | ui | banner, warning, rows | invalid name is shown; the list prints the note names |
-| prompt | select, text, and confirm | `9` is rejected, `bad/name` is rejected, declining replace leaves `alpha.txt` |
+| prompt | select, text, and confirm | `9` is rejected, `bad/name` is rejected, and declining replace keeps the old archive after the source file changed |
 | progress | the copy bar | both notes are in the archive |
 | task | pack OK and pack FAIL | `[OK]` on the good pack; the unreadable file exits 1 with no manifest |
 | console | one line per copied note | the direct pack prints `copied alpha.txt` |
@@ -18,8 +18,8 @@
 | sessionDir | stage directory, then purge | no `keepsake_*` directory remains |
 | importer | `commands/*.sh` | pack and list come from those files |
 | bashVersion | `--require 9 0` | status 1 and the BashVersion error |
-| rootReexec | [rootReexec.sh](../rootReexec/rootReexec.sh) | `--enable` re-execs through sudo, or sudo itself refuses; without `--enable` it stays off |
+| rootReexec | [rootReexec.sh](../rootReexec/rootReexec.sh) | `--enable` continues as root through sudo. A sudo that exits non-zero does not report root. Without `--enable` it stays off |
 
-[multiline-interrupt.sh](../prompt/multiline-interrupt.sh) is the focused reproduction for the known gap: a multiline prompt's interrupt runs the INT hook and exits 130, and the exit preset does not run. The backup uses select, text, and confirm, so its cancel goes through `trapRequestExit`.
+`.` and `..` are rejected before pack or list touches an archive path. [multiline-interrupt.sh](../prompt/multiline-interrupt.sh) sends a real interrupt: status 130, the `exit` hook once, the `exitError` hook once, and the same terminal settings afterwards.
 
 The [recording](recordings/pack.raw) is the pseudo-terminal session. [pack.txt](recordings/pack.txt) is that session with the frame controls removed. [pack.png](recordings/pack.png) is a rendering of those lines.

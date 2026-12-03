@@ -51,6 +51,13 @@ keepsake_on_int() {
     trapRequestExit 130
 }
 
+keepsake_label_ok() {
+    local label="$1"
+    [[ "$label" =~ ^[A-Za-z0-9._-]+$ ]] || return 1
+    [[ "$label" != "." && "$label" != ".." ]] || return 1
+    return 0
+}
+
 eventRegister exitClean keepsake_on_clean 90
 eventRegister exitError keepsake_on_fail 90
 trapRegister INT keepsake_on_int 5
@@ -72,6 +79,11 @@ keepsake_finish_frame() {
 
 if [[ "${1:-}" == pack ]]; then
     keepsake_pack "${2:?}" || exit $?
+    keepsake_finish_frame
+    exit 0
+fi
+if [[ "${1:-}" == list ]]; then
+    keepsake_list "${2:?}" || exit $?
     keepsake_finish_frame
     exit 0
 fi
@@ -100,7 +112,7 @@ while true; do
             while true; do
                 prompt --type text --message "Archive name" || exit $?
                 label="$UI_PROMPT_RESULT"
-                if [[ ! "$label" =~ ^[A-Za-z0-9._-]+$ ]]; then
+                if ! keepsake_label_ok "$label"; then
                     ui_warn "invalid archive name"
                     continue
                 fi

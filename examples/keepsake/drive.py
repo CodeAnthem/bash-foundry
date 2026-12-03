@@ -15,6 +15,22 @@ def _winsize(fd):
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 100, 0, 0))
 
 
+class After:
+    """Rewrite a file, then send reply. Used when the archive must already exist."""
+
+    def __init__(self, path, text, reply):
+        self.path = path
+        self.text = text
+        self.reply = reply
+
+
+class SignalChild:
+    """Signal the foreground child. The wrapper is the session leader."""
+
+    def __init__(self, sig):
+        self.sig = sig
+
+
 def run(argv, env, steps, limit=25):
     """steps: list of (needle, reply or None). reply None waits for exit."""
     pid, master = pty.fork()
@@ -47,7 +63,22 @@ def run(argv, env, steps, limit=25):
                 break
             needle, reply = pending.pop(0)
             cursor = found + len(needle)
-            if isinstance(reply, int):
+            if isinstance(reply, SignalChild):
+                child = pid
+                child_path = f"/proc/{pid}/task/{pid}/children"
+                try:
+                    kids = open(child_path, encoding="ascii").read().split()
+                except OSError:
+                    kids = []
+                if kids:
+                    child = int(kids[0])
+                os.kill(child, reply.sig)
+            elif isinstance(reply, After):
+                with open(reply.path, "w", encoding="utf-8") as handle:
+                    handle.write(reply.text)
+                if reply.reply:
+                    os.write(master, reply.reply)
+            elif isinstance(reply, int):
                 os.kill(pid, reply)
             elif reply is not None:
                 os.write(master, reply)
@@ -90,7 +121,7 @@ def main():
             ("Choice:", b"2\n"),
             ("Archive name", b"notes\n"),
             ("alpha.txt", b""),
-            ("Choice:", b"1\n"),
+            ("Choice:", After(os.path.join(home, "src", "alpha.txt"), "changed\n", b"1\n")),
             ("Archive name", b"notes\n"),
             ("Replace notes?", b"n"),
             ("Choice:", b"3\n"),
@@ -103,8 +134,7 @@ def main():
             ("Archive name", b"notes\n"),
         ]
     elif mode == "interrupt":
-        argv = [interp, script]
-        steps = [("Notes", signal.SIGINT)]
+        steps = [("Notes", SignalChild(signal.SIGINT))]
     else:
         raise SystemExit(f"unknown mode {mode}")
     # Empty replies only advance the needle; do not write.

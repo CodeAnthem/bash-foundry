@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduction. Multiline interrupt calls exit 130 and skips exit hooks.
+# Multiline interrupt. Status 130 runs exit and exitError, then restores the terminal.
 set -euo pipefail
 
 if [[ ! -t 0 ]]; then
@@ -29,14 +29,18 @@ declare -A essentials_config=(
 source "${root}/src/essentials.sh"
 essentials_init || exit 1
 
-multiline_on_clean() {
-    printf 'clean\n' >"${mark}/clean"
+multiline_count() {
+    printf '1\n' >>"${mark}/$1"
 }
+multiline_on_exit() { multiline_count exit; }
+multiline_on_error() { multiline_count exitError; }
 multiline_on_int() {
     trapRequestExit 130 || true
-    printf 'int\n' >"${mark}/int"
+    multiline_count int
 }
-eventRegister exitClean multiline_on_clean 90
+tty_guardEnable
+eventRegister exit multiline_on_exit 80
+eventRegister exitError multiline_on_error 80
 trapRegister INT multiline_on_int 10
 prompt --type multiline --end END --message "Notes" --allow-empty || true
 rm -rf -- "$logs"

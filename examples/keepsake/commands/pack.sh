@@ -8,14 +8,14 @@ keepsake_on_packed() {
 
 keepsake_pack() {
     local label="$1"
-    local dest="${KEEPSAKE_ARCHIVES}/${label}"
-    local stage="" file="" name="" count=0 index=0
+    local dest="" stage="" file="" name="" count=0 index=0
     local -a files=()
 
-    [[ "$label" =~ ^[A-Za-z0-9._-]+$ ]] || {
+    keepsake_label_ok "$label" || {
         ui_warn "invalid archive name"
         return 1
     }
+    dest="${KEEPSAKE_ARCHIVES}/${label}"
     if [[ -e "$dest" ]]; then
         ui_warn "archive already exists"
         return 2

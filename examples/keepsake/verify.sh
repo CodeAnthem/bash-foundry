@@ -140,6 +140,17 @@ no_session "$broken"
 printf 'verify: root re-exec\n' >&2
 [[ "$(id -u)" -ne 0 ]] || fail "this check must start unprivileged"
 reexec_home="$(mktemp -d)"
+# sudo resolves bash on secure_path, not PATH. Point that bash at this interpreter.
+cat >"${reexec_home}/bash" <<EOF
+#!/bin/sh
+exec $(printf '%q' "$interp") "\$@"
+EOF
+chmod +x "${reexec_home}/bash"
+set +e
+sudo -n install -m 755 "${reexec_home}/bash" /usr/local/bin/bash 2>"${reexec_home}/install.err"
+install_rc=$?
+set -e
+[[ "$install_rc" -eq 0 ]] || fail "pinned bash is not on sudo's path rc=$install_rc stderr=$(printf '%q' "$(cat "${reexec_home}/install.err")")"
 set +e
 reexec_out="$(TMPDIR="$reexec_home" "$interp" "${root}/examples/rootReexec/rootReexec.sh" --enable 2>"${reexec_home}/err")"
 reexec_rc=$?

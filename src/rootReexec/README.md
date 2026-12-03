@@ -37,7 +37,7 @@ essentials_config[ROOTREEXEC_KEEP_ENV_PREFIX]=APP_
 
 ## Develop
 
-Init namerefs `essentials_config`. On the sudo path it namerefs `originalArgs`, a local of `essentials_loadEssentials`, so this init has to run inside that call. Uses `debug` / `info` / `fatal`.
+Init namerefs `essentials_config`. On the sudo path it namerefs `originalArgs`, the local array `essentials_init` builds in `src/essentials.sh`, so this init has to run inside that call. Uses `debug`, `info`, and `fatal`.
 
 Init marks `rootReexec` before the early returns. `_essentials_rootReexec_collectEnv` takes the destination array name as `$1`. Empty keep lists omit the `sudo VAR=value` args.
 
@@ -45,7 +45,7 @@ No subshells. The prefix walk is `eval` in this shell.
 
 Do not:
 
-- Read `originalArgs` after `essentials_loadEssentials` returns
+- Read `originalArgs` after `essentials_init` returns
 - Treat `_essentials_rootReexec_collectEnv` as API
 
 File: `rootReexec.sh` — init, env collect, `exec sudo`.

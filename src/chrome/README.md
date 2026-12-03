@@ -2,7 +2,6 @@
 
 Optional frame: pinned header rows, pinned footer rows, body in the middle that looks like a normal console. Off until `chrome_begin`.
 
-[![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
 [![uses progress](https://img.shields.io/badge/uses-progress-2ea44f?style=flat-square)](../progress/README.md)
 [![uses scriptInfo](https://img.shields.io/badge/uses-scriptInfo-2ea44f?style=flat-square)](../scriptInfo/README.md)
@@ -60,6 +59,7 @@ Keys this feature reads from `essentials_config` (defaults from source). The con
 | `chrome_getCols` / `chrome_getBodyRows` | — | Current width / body height (measures when off) |
 | `chrome_repin` | — | Size + DECSTBM + bars; body cursor stays. Prompt calls it after `stty` |
 | `chrome_redraw` | — | Full repaint: bars + body from history + pending prompt line. Use after something else drew on the screen |
+| `chrome_onWinch` | — | Resize hook. Redraws, unless a `tty_read` is in progress, in which case it records the resize and returns |
 | `chrome_suspend` / `chrome_resume` | — | Leave the frame (history kept, `chrome_isOn` false) / come back with a full redraw |
 | `chrome_run` | `<cmd…>` | `suspend`, run the command on the normal screen, `resume`. Returns its rc. Off → just runs it |
 | `chrome_isSuspended` | — | True between suspend and resume |
@@ -144,4 +144,4 @@ Do not:
 
 ### Tests
 
-`chrome_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`chrome_TEST.sh` is part of `bash dev/selftest.sh`. `examples/chrome/chrome.sh` is a runnable program.

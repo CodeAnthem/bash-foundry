@@ -31,6 +31,8 @@ Key this feature reads from `essentials_config`. The configuration map is in the
 ### Examples
 
 ```bash
+dir="$(mktemp -d)"
+printf 'true\n' >"$dir/bootstrap.sh"
 import_file "$dir/bootstrap.sh"
 import_dir "$dir" --ignore 'drafts'
 ```

@@ -2,7 +2,9 @@
 
 One `prompt` command. Interaction only: no regex, trim, or wizard steps. TTY policy is [ttyHandler](../ttyHandler/README.md).
 
+[![uses chrome](https://img.shields.io/badge/uses-chrome-2ea44f?style=flat-square)](../chrome/README.md)
 [![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
+[![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
 [![uses trapBridge](https://img.shields.io/badge/uses-trapBridge-2ea44f?style=flat-square)](../trapBridge/README.md)
 [![uses ttyHandler](https://img.shields.io/badge/uses-ttyHandler-2ea44f?style=flat-square)](../ttyHandler/README.md)
 [![uses ui](https://img.shields.io/badge/uses-ui-2ea44f?style=flat-square)](../ui/README.md)
@@ -53,7 +55,7 @@ Type defaults to `text` when a message is given. Remaining args are the message 
 | 3 | `cancel` | Esc by default |
 | 1 | — | Bad flags, no TTY session, or an internal prompt error |
 | 4 | — | Read failed (EOF). Prior multiline lines are discarded |
-| 130 | — | Ctrl+C when the application calls `trapRequestExit 130`. `taskOnInt` only cancels |
+| 130 | — | Ctrl+C when the application calls `trapRequestExit 130`. `taskOnInt` only cancels. A multiline prompt's own interrupt hook exits 130 directly |
 
 Select: arrows or `1-9` move, Enter submits the cursor. Multi-select: Space/`1-9` toggle, Enter submits checked values as a newline-separated `UI_PROMPT_RESULT` (empty set is ok). Description lines print only when an option has one. `UI_MODE=plain` or `--plain` uses a numbered line; a select number plus Enter submits. Text accepts a paste (the terminal's bracketed paste is inserted; a trailing newline submits). One-key types reject paste. Mouse reporting is off during a text prompt so a click-paste is not eaten as a mouse event.
 
@@ -62,10 +64,13 @@ Select: arrows or `1-9` move, Enter submits the cursor. Multi-select: Space/`1-9
 ```bash
 trapRegister INT taskOnInt
 tty_guardEnable
+declare -a envs=(prod stage)
+declare -a features=(logs metrics)
+declare -a chosen=(logs)
 prompt --type confirm -b "Proceed?"
 prompt --type select --options envs -b "Environment"
-prompt --type multi-select --options feats --selected pre -b "Features"
-prompt --type text --default nixos "Hostname"
+prompt --type multi-select --options features --selected chosen -b "Features"
+prompt --type text --default web "Hostname"
 ```
 
 ## Design
@@ -95,4 +100,4 @@ Do not:
 
 ### Tests
 
-`prompt_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`prompt_TEST.sh` is part of `bash dev/selftest.sh`. `examples/prompt/prompt.sh` is a runnable program.

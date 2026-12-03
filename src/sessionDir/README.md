@@ -3,13 +3,15 @@
 Per-session scratch directory with named subdirs. Purge is explicit.
 
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
-![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
+![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
 
 ## Use
 
 Call after essentials has loaded. Loading is described in the [runtime guide](../../docs/runtime.md).
 
 Init creates `${RUNTIME_BASE}/${RUNTIME_PREFIX}_${timestamp}_$$_${8 hex}` (mode `RUNTIME_MODE`) and any `RUNTIME_SUBDIRS`. The owner file stays locked for the life of the process, including across `exec`. Later calls can add more subdirectories. Capture paths with `${ runtime_getDir; }`.
+
+The directory is not removed on exit. `runtime_purgeAll` removes it only while its identity still matches the directory this process created. `RUNTIME_PURGE_STALE=true` can remove an older directory of the same pattern when the owner file is a complete record and proves the creator has exited. A missing `/proc` entry is not that proof. A lock still held by another process delays that removal.
 
 This feature does not register events. Hook `runtime_purge` / `runtime_purgeAll` from `exitClean` / `exitError` in the caller.
 
@@ -56,7 +58,7 @@ One directory per process. A later process does not see this session’s `secret
 
 Init uses `info` / `warn` / `fatal`. Tracks `__RUNTIME_DIR`, `__RUNTIME_SUBDIRS`, `__RUNTIME_MODE`.
 
-No subshells. The nullglob save/restore is `${ shopt -p nullglob; }`.
+Command substitutions read `stat`, `/proc`, and the owner record. The nullglob save/restore stays `${ shopt -p nullglob; }` in this shell.
 
 Do not:
 

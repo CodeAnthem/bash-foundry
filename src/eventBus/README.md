@@ -2,7 +2,7 @@
 
 Named events with priority-ordered hooks.
 
-![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)
+[![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
 
 ## Use

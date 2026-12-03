@@ -2,8 +2,10 @@
 
 In-progress line, spinner, OK/FAIL. Vacates the CR line on `ui.line.take`. Does not prompt.
 
+[![uses chrome](https://img.shields.io/badge/uses-chrome-2ea44f?style=flat-square)](../chrome/README.md)
 [![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
+[![uses ttyHandler](https://img.shields.io/badge/uses-ttyHandler-2ea44f?style=flat-square)](../ttyHandler/README.md)
 ![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
 
 ## Use
@@ -63,4 +65,4 @@ Do not:
 
 ### Tests
 
-`task_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`task_TEST.sh` is part of `bash dev/selftest.sh`. `examples/task/task.sh` is a runnable program.

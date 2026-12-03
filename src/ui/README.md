@@ -2,6 +2,7 @@
 
 Format toolkit: indent, color, rows, banner/section. Owns the screen events. Does not prompt or animate.
 
+[![uses chrome](https://img.shields.io/badge/uses-chrome-2ea44f?style=flat-square)](../chrome/README.md)
 [![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
 [![uses scriptInfo](https://img.shields.io/badge/uses-scriptInfo-2ea44f?style=flat-square)](../scriptInfo/README.md)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
@@ -77,4 +78,4 @@ Do not:
 
 ### Tests
 
-`ui_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`ui_TEST.sh` is part of `bash dev/selftest.sh`. `examples/ui/ui.sh` is a runnable program.

@@ -4,6 +4,7 @@ Progress bar. `progress_render` builds the string (chrome rows use it); `progres
 
 [![uses eventBus](https://img.shields.io/badge/uses-eventBus-2ea44f?style=flat-square)](../eventBus/README.md)
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
+[![uses ttyHandler](https://img.shields.io/badge/uses-ttyHandler-2ea44f?style=flat-square)](../ttyHandler/README.md)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
 
 ## Use
@@ -62,4 +63,4 @@ Do not:
 
 ### Tests
 
-`progress_TEST.sh` is part of `bash dev/selftest.sh`. Interactive demos are not in this release.
+`progress_TEST.sh` is part of `bash dev/selftest.sh`. `examples/chrome/chrome.sh` paints a progress row.

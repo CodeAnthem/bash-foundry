@@ -17,7 +17,7 @@ Load every module, or name the ones you want. The loader pulls in what those mod
 - **An event bus.** Hooks run in priority order. Signals and process exit are events on that same bus, so cleanup and the final status share one path.
 - **Script identity** for the running program: directory, name, and version.
 - **A terminal UI:** headings, rows, choices, prompts, a progress line, a task line with a spinner, and an optional frame with a fixed header and footer.
-- **A scratch directory** for this run, removed only after the process that created it is gone.
+- **A scratch directory** for this run. It stays until the program removes it. An older directory is removed only when its owner file shows that the creating process has exited.
 - **An optional restart as root,** when you ask for it, before the rest of the program runs.
 
 Calls and defaults for each module are in the README next to that module. Loading, configuration, and exit behavior are in the [runtime guide](docs/runtime.md).

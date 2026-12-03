@@ -73,6 +73,10 @@ The logger is always included.
 
 `eventBus` and `console` do not read the map.
 
+## Scratch directory
+
+The session directory is not removed when the process exits. `runtime_purgeAll` removes it only while it is still the directory this process created. `RUNTIME_PURGE_STALE=true` can remove an older directory of the same pattern when its owner file is complete and shows that the creator has exited. A missing `/proc` entry is not that proof. A lock that is still held delays the removal.
+
 ## Logs
 
 `LOG_ROOT` has to be a private directory. The logger refuses a directory it does not trust, and it refuses an existing log that is mode 644. It does not change the mode of that file and it does not delete it. Create a new private directory, or tighten the directory and the files yourself, before pointing `LOG_ROOT` there.

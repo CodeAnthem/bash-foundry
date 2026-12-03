@@ -8,8 +8,11 @@ A module shares `__ESSENTIALS_INIT`. It returns immediately when `_essentials_in
 
 ```bash
 bash dev/shellcheck.sh
+bash dev/docs.sh
 bash dev/selftest.sh
 ```
+
+`dev/docs.sh` checks links, the API tables, configuration defaults, dependency badges, and the examples. [docs/checks.md](docs/checks.md) says what that script covers and what a person still has to read. [docs/next.md](docs/next.md) records work that is not implemented.
 
 `dev/selftest.sh` fetches the BashProbe commit in `dev/pins.sh` with no credential, or uses `BASHPROBE_LOCAL` when that checkout has the same tree. CI refuses `BASHPROBE_LOCAL`. `bash dev/tools.sh bash-5.3.0` builds the signed Bash used by CI.
 

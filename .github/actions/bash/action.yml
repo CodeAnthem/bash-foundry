@@ -1,0 +1,50 @@
+name: Pinned Bash
+description: Restore or compile one signature-verified Bash and put it on PATH
+inputs:
+  version:
+    description: Version to build, such as 5.3.0
+    required: true
+  cache-name:
+    description: Cache namespace, bash-probe or bash-foundry
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: |
+        set -euo pipefail
+        ident="$(bash dev/compatibility/cache-key.sh "${{ inputs.version }}")"
+        {
+          printf '%s\n' "$ident"
+          sha256sum \
+            dev/compatibility/pins.sh \
+            dev/compatibility/patches.sha256 \
+            dev/compatibility/bash.sh \
+            dev/compatibility/cache-key.sh \
+            dev/tools.sh
+        } | sha256sum > "${{ runner.temp }}/bash-key.txt"
+        read -r hash _ < "${{ runner.temp }}/bash-key.txt"
+        echo "key=bash-${{ inputs.cache-name }}-${{ inputs.version }}-${hash}" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/bash-tools/bash-${{ inputs.version }}
+        key: ${{ steps.key.outputs.key }}
+    - shell: bash
+      env:
+        BASH_TOOLS_CACHE: ${{ runner.temp }}/bash-tools
+      run: |
+        set -euo pipefail
+        export BASHPROBE_TOOLS_CACHE="$BASH_TOOLS_CACHE"
+        export BASHFOUNDRY_TOOLS_CACHE="$BASH_TOOLS_CACHE"
+        bash dev/tools.sh "bash-${{ inputs.version }}"
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/bash-tools/bash-${{ inputs.version }}
+        key: ${{ steps.key.outputs.key }}
+    - shell: bash
+      run: echo "${{ runner.temp }}/bash-tools/bash-${{ inputs.version }}/bin" >> "$GITHUB_PATH"
+    - shell: bash
+      run: bash -c '[[ "$(printf "%s.%s.%s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}")" == "${{ inputs.version }}" ]]'

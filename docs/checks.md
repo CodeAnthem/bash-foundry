@@ -1,13 +1,18 @@
 # Documentation checks
 
-`bash dev/docs.sh` compares the public pages with the source. It checks:
+`bash dev/docs.sh` is separate from `bash dev/selftest.sh`. Continuous integration and the release workflow run both. `python3` runs the check. Python is a development tool. The library does not use it.
 
-- Repository-relative links in `README.md`, `docs/runtime.md`, and each module README.
-- Every public function appears in that module's API table. `essentials_init` appears in the product README.
-- Every configuration key and its default appear in the module table.
-- The `uses` badges match calls of another module's public functions. The `subshells` badge matches command substitution, process substitution, and a subshell that starts a line.
-- `bash -n` on `examples/`, and a run of those programs and the README quick start on Bash 5.3 or newer.
-- User pages do not name Nix, NDS, `essentials_loadEssentials`, or claim that the examples are absent.
-- An `--options` or `--selected` name in an example is declared in that example.
+## Static checks
 
-A person still has to read the prose. The script cannot tell whether an example teaches the feature, whether a limitation is complete, or whether a contract change was approved. It does not exercise an interactive terminal.
+These compare structured contracts with the source. Editing the prose does not require a change to the checker.
+
+- A repository-relative link resolves to a file.
+- A `Call` table lists each public function, and every row names a public function. A name that is only in the source is undocumented. A name that is only in the table is obsolete.
+- A `Key` / `Default` row matches a configuration key and the default written in the source. An empty default is `—`.
+- The relations table has three columns, and they are not the same fact. Loader requires is `_ESSENTIALS_MODULE_DEPS`. Calls are sibling functions invoked with no `declare -f` guard. Optional integrations are sibling functions invoked only where `declare -f` can skip them. The page badge lists Calls only.
+- The subshells badge matches command substitution, process substitution, and a subshell that starts a line.
+- `examples/**/*.sh`, and a fenced `bash` program whose first line is a `#!` line, are syntax-checked and run. The run uses a private temporary directory, a private `TMPDIR` and `HOME`, and an empty stdin. It does not open a terminal. A noninteractive run is not interactive verification.
+
+## Manual review
+
+A person still has to decide whether the prose teaches the feature, whether a limitation is complete, whether an optional integration is something a caller should rely on, and whether a contract change was approved. Interactive use, including a terminal and a failed run, is not executed here.

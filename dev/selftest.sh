@@ -6,7 +6,6 @@ if (( BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 3) ))
     exit 1
 fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-bash "${ROOT}/dev/docs.sh"
 # shellcheck source=tools.sh
 source "${ROOT}/dev/tools.sh"
 dev_tools_bashprobe

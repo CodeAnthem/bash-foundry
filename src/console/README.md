@@ -2,7 +2,7 @@
 
 Prints one finished line on stdout or stderr, and steps aside when a task owns the current line.
 
-[![uses task](https://img.shields.io/badge/uses-task-2ea44f?style=flat-square)](../task/README.md)
+![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)
 ![subshells no](https://img.shields.io/badge/subshells-no-2ea44f?style=flat-square)
 
 ## Use

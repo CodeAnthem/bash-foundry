@@ -2,7 +2,7 @@
 
 Leveled console, scoped log files, and a compose file that merges several scopes.
 
-[![uses console](https://img.shields.io/badge/uses-console-2ea44f?style=flat-square)](../console/README.md)
+![uses none](https://img.shields.io/badge/uses-none-lightgrey?style=flat-square)
 ![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
 
 ## Use

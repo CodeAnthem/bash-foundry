@@ -25,7 +25,7 @@ A behavioral change updates every item that the change affects:
 
 If one of those does not need to change, say so in the pull request and why.
 
-`bash dev/docs.sh` must pass with the tests and ShellCheck. It does not replace reading the prose.
+`bash dev/docs.sh` is separate from the native tests. Both must pass, with ShellCheck. The documentation check does not replace reading the prose.
 
 Do not weaken or delete an assertion to obtain a pass. Do not change an expected result to fit a defect. Do not skip a test or hide an unexpected failure. Do not reduce the Bash versions the suite runs. Do not add behavior that exists only so a test can pass. Do not claim a check passed unless that check was executed.
 

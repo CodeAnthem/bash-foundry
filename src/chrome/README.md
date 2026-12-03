@@ -3,9 +3,6 @@
 Optional frame: pinned header rows, pinned footer rows, body in the middle that looks like a normal console. Off until `chrome_begin`.
 
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
-[![uses progress](https://img.shields.io/badge/uses-progress-2ea44f?style=flat-square)](../progress/README.md)
-[![uses scriptInfo](https://img.shields.io/badge/uses-scriptInfo-2ea44f?style=flat-square)](../scriptInfo/README.md)
-[![uses sessionDir](https://img.shields.io/badge/uses-sessionDir-2ea44f?style=flat-square)](../sessionDir/README.md)
 [![uses trapBridge](https://img.shields.io/badge/uses-trapBridge-2ea44f?style=flat-square)](../trapBridge/README.md)
 [![uses ttyHandler](https://img.shields.io/badge/uses-ttyHandler-2ea44f?style=flat-square)](../ttyHandler/README.md)
 ![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
@@ -39,8 +36,8 @@ Keys this feature reads from `essentials_config` (defaults from source). The con
 |-----|---------|---------|
 | `CHROME_EXIT_PRIORITY` | `5` | `eventRegister exit chrome_end` (runs before tty restore) |
 | `CHROME_HEADER_ROWS` `CHROME_FOOTER_ROWS` | `2` / `1` | Initial row counts (0–20). Header row 0 is `title`, row 1 the subtitle |
-| `CHROME_HEADER_BG` `CHROME_HEADER_FG` | `reverse` / empty | Default bar colours: `reverse`, `black`…`white`, or `0-255` |
-| `CHROME_FOOTER_BG` `CHROME_FOOTER_FG` | `reverse` / empty | Same for the footer |
+| `CHROME_HEADER_BG` `CHROME_HEADER_FG` | `reverse` / — | Default bar colours: `reverse`, `black`…`white`, or `0-255` |
+| `CHROME_FOOTER_BG` `CHROME_FOOTER_FG` | `reverse` / — | Same for the footer |
 | `CHROME_TEMP_ROWS` | `12` | Unused by prompt (temp API only) |
 | `CHROME_HIST_MAX` | `1000` | Body history cap (lines) |
 | `CHROME_HOLD` | `false` | `true`: on exit code 0, `chrome_end` waits for one key, then closes the frame. Any other code closes at once. Ctrl+C during the wait is that key |

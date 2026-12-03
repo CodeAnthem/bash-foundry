@@ -24,21 +24,19 @@ Calls and defaults for each module are in the README next to that module. Loadin
 
 ## Where it fits
 
-A program can source a handful of scripts and invent this itself. BashFoundry is that set, with one initialization and a fixed list of modules for the run.
-
-`dialog` and `whiptail` are separate programs that draw forms. BashFoundry draws in the shell the program is already running, and the logger, the task line, and the prompts share that screen.
+`dialog` and `whiptail` are separate programs that draw forms. BashFoundry draws in the shell the program is already running. The logger, the task line, and the prompts share that screen.
 
 ## Requirements
 
 | Bash | |
 |------|--|
 | 5.3.0 | Tested |
-| 5.3.20 | Not yet run |
-| 5.2 and older | Not supported |
+| 5.3 and newer | Required |
+| Older than 5.3 | Not supported |
 
 Initialization returns on Bash older than 5.3, before it loads syntax those versions cannot parse.
 
-The core needs the usual file tools (`mkdir`, `rm`, `chmod`, `dirname`, `sort`) and GNU `stat`. Logging and the scratch directory also need `flock`. The scratch directory reads `/proc` and `/dev/urandom`. Terminal modules use `stty` and `tput`. Restarting as root uses `sudo`. Anything narrower is named in that module's README.
+The core uses the usual file utilities and GNU `stat`. Logging and the scratch directory use a file lock. The scratch directory reads the process table and a random source. Terminal features use the terminal. Restarting as root uses `sudo`.
 
 ## Install
 
@@ -48,7 +46,7 @@ cd bash-foundry
 bash examples/ui/ui.sh
 ```
 
-There is no package to install. From your own program, source `src/essentials.sh`.
+From your program, source `src/essentials.sh`.
 
 ## Quick start
 

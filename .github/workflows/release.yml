@@ -48,6 +48,22 @@ jobs:
       - name: shellcheck
         run: bash dev/shellcheck.sh
 
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.sha }}
+      - name: build bash 5.3.0
+        run: bash dev/tools.sh bash-5.3.0
+      - name: use bash 5.3.0
+        run: echo "${HOME}/.cache/bash-foundry/tools/bash-5.3.0/bin" >> "$GITHUB_PATH"
+      - name: bash version
+        run: bash -c '[[ "$(printf "%s.%s.%s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}")" == 5.3.0 ]]'
+      - name: documentation
+        run: bash dev/docs.sh
+
   selftest:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -89,7 +105,7 @@ jobs:
         run: bash dev/selftest.sh
 
   publish:
-    needs: [shellcheck, selftest]
+    needs: [shellcheck, docs, selftest]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

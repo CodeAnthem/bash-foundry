@@ -17,9 +17,9 @@ Keys this feature reads from `essentials_config` (defaults from source). The con
 |-----|---------|---------|
 | `ROOTREEXEC_ROOT` | `false` | `true` enables the re-exec |
 | `ROOTREEXEC_SCRIPT` | — | Path to re-exec. Required when the re-exec runs |
-| `ROOTREEXEC_PURPOSE` | empty | Extra text in the “Root required” message |
-| `ROOTREEXEC_KEEP_ENV_PREFIX` | empty | Identifier prefix; matching variables are passed as `sudo VAR=value` |
-| `ROOTREEXEC_KEEP_ENV_VARS` | empty | Space-separated names passed the same way |
+| `ROOTREEXEC_PURPOSE` | — | Extra text in the “Root required” message |
+| `ROOTREEXEC_KEEP_ENV_PREFIX` | — | Identifier prefix; matching variables are passed as `sudo VAR=value` |
+| `ROOTREEXEC_KEEP_ENV_VARS` | — | Space-separated names passed the same way |
 
 Prefix must match `^[A-Za-z_][A-Za-z0-9_]*$`. Unset named vars are skipped.
 

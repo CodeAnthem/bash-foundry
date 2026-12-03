@@ -23,7 +23,7 @@ Keys this feature reads from `essentials_config` (defaults from source). The con
 |-----|---------|---------|
 | `RUNTIME_BASE` | `${TMPDIR:-/tmp}` | Existing trusted parent. Root-owned sticky (for example `/tmp`), or a private directory owned by this user or by root. A sticky directory owned by anyone else is refused. Symlink components are refused. The base is not chmodded or deleted |
 | `RUNTIME_PREFIX` | `essentials` | Directory-name prefix |
-| `RUNTIME_SUBDIRS` | empty | Space-separated subdirs created on init |
+| `RUNTIME_SUBDIRS` | — | Space-separated subdirs created on init |
 | `RUNTIME_MODE` | `700` | `chmod` for the session dir and subdirs. Three or four octal digits, and not group or other writable. A stale candidate whose directory or owner file is group or other writable is kept |
 | `RUNTIME_PURGE_STALE` | `false` | `true` or `false` only. `true` deletes a direct child of the new name pattern when its locked owner file is a complete verified record and proves the creator is gone. A malformed record or an absent `/proc` entry is not proof. An inherited lock delays deletion |
 

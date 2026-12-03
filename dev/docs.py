@@ -1,47 +1,54 @@
 #!/usr/bin/env python3
-"""Check BashFoundry's public docs against the source."""
+"""Check BashFoundry documentation against structured source contracts.
 
+Static checks compare tables, badges, links, and executable files with the
+source. They do not judge whether the prose is right. That review is described
+in docs/checks.md.
+"""
+
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src"
-FAILS = []
+IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+IF_RE = re.compile(r"(?:^|[;&|])\s*if\b")
+ELIF_RE = re.compile(r"(?:^|[;&|])\s*elif\b")
+FI_RE = re.compile(r"(?:^|[;&|])\s*fi\b")
 
 
-def fail(message):
-    FAILS.append(message)
+def fail(items, message):
+    items.append(message)
 
 
-def strip_line(line):
-    if line.lstrip().startswith("#"):
-        return ""
-    return re.sub(r"\s+#.*", "", line)
+def code_lines(path):
+    lines = []
+    for line in path.read_text().splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        lines.append(re.sub(r"\s+#.*", "", line))
+    return lines
 
 
-def module_code(module):
-    parts = []
-    for path in sorted((SRC / module).glob("*.sh")):
-        parts.append("\n".join(strip_line(line) for line in path.read_text().splitlines()))
-    return "\n".join(parts)
-
-
-def public_functions(module):
+def defined_names(lines):
     names = set()
-    for path in (SRC / module).glob("*.sh"):
-        for line in path.read_text().splitlines():
-            match = re.match(r"^([A-Za-z][A-Za-z0-9_]*)\(\)", line.strip())
-            if match and not match.group(1).startswith("_"):
-                names.add(match.group(1))
-    if module == "logger":
-        names.update(["verbose", "debug", "info", "warn", "error", "log", "fatal"])
+    text = "\n".join(lines)
+    for line in lines:
+        match = re.match(r"\s*([A-Za-z][A-Za-z0-9_]*)\(\)", line)
+        if match and not match.group(1).startswith("_"):
+            names.add(match.group(1))
+    if re.search(r'eval "\$\{level\}\(\)', text):
+        match = re.search(r'case "\$level" in\s*([A-Za-z0-9_|]+)\)', text)
+        if match:
+            names.update(part for part in match.group(1).split("|") if part)
     return names
 
 
-def has_subshell(text):
-    for line in text.splitlines():
+def has_subshell(lines):
+    for line in lines:
         if re.search(r"\$\((?!\()", line) or "`" in line or "<(" in line or ">(" in line:
             return True
         if re.match(r"\s*\(\s*$", line):
@@ -49,148 +56,350 @@ def has_subshell(text):
     return False
 
 
-def header(readme):
-    return readme.split("## Use", 1)[0]
+def markdown_tables(text):
+    """Yield (header cells, rows of cells) for each markdown table."""
+    lines = text.splitlines()
+    index = 0
+    while index < len(lines):
+        if not lines[index].startswith("|"):
+            index += 1
+            continue
+        block = []
+        while index < len(lines) and lines[index].startswith("|"):
+            block.append(lines[index])
+            index += 1
+        if len(block) < 2:
+            continue
+        cells = lambda row: [cell.strip().strip("`") for cell in row.strip().strip("|").split("|")]
+        header = cells(block[0])
+        rows = []
+        for row in block[2:]:
+            parsed = cells(row)
+            if parsed and not set("".join(parsed)) <= set("-: "):
+                rows.append(parsed)
+        yield header, rows
 
 
-def api_section(readme):
-    match = re.search(r"### API\n(.*?)(?:\n## |\Z)", readme, re.S)
-    return match.group(1) if match else ""
+def call_names(text):
+    names = set()
+    for header, rows in markdown_tables(text):
+        if not header or header[0] != "Call":
+            continue
+        for row in rows:
+            for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", row[0]):
+                if IDENT.match(token) and not token.startswith("_"):
+                    names.add(token)
+    return names
 
 
-def check_links(path):
-    text = path.read_text()
-    for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", text):
+def column_names(cell):
+    if cell.strip("—- ") == "" or cell in ("—", "-"):
+        return set()
+    return set(cell.split())
+
+
+def config_defaults(text):
+    found = {}
+    for match in re.finditer(r"(?:config|essentials_config)\[([A-Z0-9_]+)\]:-", text):
+        depth = 1
+        end = match.end()
+        while end < len(text) and depth:
+            if text[end] == "{":
+                depth += 1
+            elif text[end] == "}":
+                depth -= 1
+            if depth:
+                end += 1
+        found.setdefault(match.group(1), set()).add(text[match.end():end])
+    return found
+
+
+def documented_defaults(text):
+    documented = {}
+    for header, rows in markdown_tables(text):
+        if not header or header[0] != "Key" or len(header) < 2 or header[1] != "Default":
+            continue
+        for row in rows:
+            if len(row) < 2:
+                continue
+            keys = re.findall(r"[A-Z][A-Z0-9_]*", row[0])
+            parts = [part.strip() for part in re.split(r"\s+/\s+", row[1])]
+            values = []
+            for part in parts:
+                token = part.strip("`").strip()
+                values.append("" if token in ("", "—") else token)
+            if len(values) == 1:
+                values = values * len(keys)
+            if len(values) != len(keys):
+                documented.setdefault("__bad__", set()).add(row[0])
+                continue
+            for key, value in zip(keys, values):
+                documented[key] = value
+    return documented
+
+
+def loader_edges(text):
+    match = re.search(r"_ESSENTIALS_MODULE_DEPS=\((.*?)\)", text, re.S)
+    edges = {}
+    if not match:
+        return edges
+    for item in re.finditer(
+        r"\[([A-Za-z0-9_]+)\]=\"([^\"]*)\"|\[([A-Za-z0-9_]+)\]=([A-Za-z0-9_]+)",
+        match.group(1),
+    ):
+        if item.group(1):
+            edges[item.group(1)] = set(item.group(2).split())
+        else:
+            edges[item.group(3)] = {item.group(4)}
+    return edges
+
+
+def module_relations(module, lines, owners):
+    """Return (direct calls, guarded calls). Guards are declare -f checks."""
+
+    def owners_of(name):
+        return {item for item in owners.get(name, ()) if item != module}
+
+    def guarded_by(condition):
+        positive = set(re.findall(r"declare\s+-f\s+([A-Za-z_][A-Za-z0-9_]*)", condition))
+        negative = set(re.findall(r"!\s*declare\s+-f\s+([A-Za-z_][A-Za-z0-9_]*)", condition))
+        mods = set()
+        for name in positive - negative:
+            mods |= owners_of(name)
+        return mods
+
+    direct, optional = set(), set()
+    stack, function_optional, pending = [], set(), None
+    for raw in lines:
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*\(\)", raw):
+            function_optional = set()
+        text = raw.strip()
+        if pending is not None:
+            pending += " " + text
+            if re.search(r"\bthen\b", text):
+                stack.append(guarded_by(pending))
+                pending = None
+            continue
+        opens = len(IF_RE.findall(text))
+        closes = len(FI_RE.findall(text))
+        elifs = len(ELIF_RE.findall(text))
+        if (opens or elifs) and not re.search(r"\bthen\b", text):
+            pending = text
+            continue
+        local = set()
+        if opens and closes >= opens:
+            local = guarded_by(text)
+        elif opens:
+            stack.append(guarded_by(text))
+        elif elifs and stack:
+            stack[-1] = guarded_by(text)
+        if re.search(r"\|\|\s*return\b", text):
+            for name in re.findall(r"declare\s+-f\s+([A-Za-z_][A-Za-z0-9_]*)", text):
+                if not re.search(r"!\s*declare\s+-f\s+" + name + r"\b", text):
+                    function_optional |= owners_of(name)
+        active = set(function_optional) | local
+        for item in stack:
+            active |= item
+        scrubbed = re.sub(r"declare\s+-f\s+[A-Za-z_][A-Za-z0-9_]*", " ", text)
+        called = set()
+        for name in owners:
+            if owners_of(name) and re.search(r"(?<![\w.-])" + re.escape(name) + r"(?![\w])", scrubbed):
+                called |= owners_of(name)
+        for item in called:
+            (optional if item in active else direct).add(item)
+        for _ in range(min(closes, len(stack))):
+            stack.pop()
+    return direct, optional
+
+
+def relative_links(path):
+    missing = []
+    for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", path.read_text()):
         if target.startswith(("http://", "https://", "mailto:")):
             continue
         clean = target.split("#", 1)[0]
-        if not clean:
-            continue
-        resolved = (path.parent / clean).resolve()
-        if not resolved.exists():
-            fail(f"{path.relative_to(ROOT)}: missing link {target}")
+        if clean and not (path.parent / clean).resolve().exists():
+            missing.append(f"{path}: missing link {target}")
+    return missing
 
 
-def check_module(module):
-    readme_path = SRC / module / "README.md"
-    readme = readme_path.read_text()
-    code = module_code(module)
-    names = public_functions(module)
-    api = api_section(readme)
-    if names and not api:
-        fail(f"{module}: public functions have no API section")
-    for name in sorted(names):
-        if name not in api:
-            fail(f"{module}: {name} is not in the API table")
-
-    for key, default in re.findall(
-        r"(?:config|essentials_config)\[([A-Z0-9_]+)\]:-([^}]*)\}", code
-    ):
-        row = ""
-        for line in readme.splitlines():
-            if line.startswith("|") and f"`{key}`" in line:
-                row = line
-                break
-        if not row:
-            fail(f"{module}: config {key} is not in the table")
-            continue
-        cells = [cell.strip().strip("`") for cell in row.strip("|").split("|")]
-        if default == "":
-            blob = " ".join(cells).lower()
-            if not any(word in blob for word in ("required", "empty", "—")):
-                fail(f"{module}: {key} has no default and the table does not say so")
-        elif not any(default == cell or default in cell for cell in cells[1:]):
-            fail(f"{module}: {key} default {default!r} is not in its table row")
-
-    uses = set()
-    for other in sorted(p.name for p in SRC.iterdir() if p.is_dir()):
-        if other == module:
-            continue
-        for name in public_functions(other):
-            if re.search(r"(?<![\w.])" + re.escape(name) + r"(?![\w])", code):
-                uses.add(other)
-                break
-            if re.search(r"declare\s+-f\s+" + re.escape(name) + r"\b", code):
-                uses.add(other)
-                break
-    badged = set(re.findall(r"uses-([A-Za-z]+)-", header(readme)))
-    badged.discard("none")
-    if uses != badged:
-        fail(f"{module}: use badges {sorted(badged)} != calls {sorted(uses)}")
-    sub = "yes" if "subshells-yes" in header(readme) else "no"
-    want = "yes" if has_subshell(code) else "no"
-    if sub != want:
-        fail(f"{module}: subshells badge is {sub}, source is {want}")
-
-
-def check_fences(path):
-    text = path.read_text()
-    for fence in re.findall(r"```bash\n(.*?)```", text, re.S):
-        for name in re.findall(r"--options\s+([A-Za-z_][A-Za-z0-9_]*)", fence):
-            if f"declare -a {name}=" not in fence and f"declare -a {name} " not in fence:
-                fail(f"{path.relative_to(ROOT)}: --options {name} is not declared in that example")
-        for name in re.findall(r"--selected\s+([A-Za-z_][A-Za-z0-9_]*)", fence):
-            if f"declare -a {name}=" not in fence:
-                fail(f"{path.relative_to(ROOT)}: --selected {name} is not declared in that example")
-
-
-def check_words():
-    banned = ("Nix", "NDS", "essentials_loadEssentials", "Interactive demos are not")
-    paths = [ROOT / "README.md", ROOT / "docs" / "runtime.md"]
-    paths.extend(SRC.glob("*/README.md"))
-    for path in paths:
-        text = path.read_text()
-        for word in banned:
-            if word in text:
-                fail(f"{path.relative_to(ROOT)}: contains {word}")
-
-
-def run_examples():
-    bash = subprocess.run(
-        ["bash", "-c", 'printf "%s.%s\\n" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}"'],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    for path in sorted((ROOT / "examples").rglob("*.sh")):
-        result = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
+def run_isolated(script, root):
+    """Run one program with a private temp directory. Stdin is not a terminal."""
+    with tempfile.TemporaryDirectory() as temp:
+        env = os.environ.copy()
+        env["TMPDIR"] = temp
+        env["HOME"] = temp
+        env.pop("BASH_ENV", None)
+        result = subprocess.run(
+            ["bash", str(script)],
+            cwd=temp,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
         if result.returncode != 0:
-            fail(f"{path.relative_to(ROOT)}: bash -n failed\n{result.stderr}")
-        elif tuple(int(part) for part in bash.split(".")) >= (5, 3):
-            result = subprocess.run(
-                ["bash", str(path)], capture_output=True, text=True, timeout=30
-            )
-            if result.returncode != 0:
-                fail(f"{path.relative_to(ROOT)}: example failed\n{result.stderr}")
-    readme = (ROOT / "README.md").read_text()
-    match = re.search(r"```bash\n(#!/usr/bin/env bash\n.*?info \"ready\".*?)```", readme, re.S)
-    if not match:
-        fail("README.md: quick start fence is missing")
-        return
-    if tuple(int(part) for part in bash.split(".")) < (5, 3):
-        return
-    script = ROOT / ".docs-quickstart.sh"
-    script.write_text(match.group(1))
-    try:
-        result = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=30)
-        if result.returncode != 0:
-            fail(f"README quick start failed\n{result.stderr}")
-    finally:
-        script.unlink(missing_ok=True)
+            return f"{script}: example exited {result.returncode}\n{result.stderr}"
+    return ""
+
+
+def run_fences(root):
+    failures = []
+    pages = [root / "README.md", root / "docs" / "runtime.md"]
+    pages.extend((root / "src").glob("*/README.md"))
+    for page in pages:
+        if not page.is_file():
+            continue
+        for fence in re.findall(r"```bash\n(.*?)```", page.read_text(), re.S):
+            body = fence.strip("\n")
+            first = next((line for line in body.splitlines() if line.strip()), "")
+            if not first.startswith("#!"):
+                continue
+            with tempfile.TemporaryDirectory() as temp:
+                temp_path = Path(temp)
+                link = temp_path / "src"
+                if (root / "src").is_dir() and not link.exists():
+                    link.symlink_to(root / "src")
+                script = temp_path / "program.sh"
+                script.write_text(body + "\n")
+                env = os.environ.copy()
+                env["TMPDIR"] = temp
+                env["HOME"] = temp
+                env.pop("BASH_ENV", None)
+                result = subprocess.run(
+                    ["bash", str(script)],
+                    cwd=temp,
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                if result.returncode != 0:
+                    failures.append(
+                        f"{page.relative_to(root)}: fenced program exited {result.returncode}\n{result.stderr}"
+                    )
+    return failures
+
+
+def check(root):
+    """Return static-check failures for a BashFoundry-shaped tree."""
+    failures = []
+    src = root / "src"
+    modules = sorted(path.name for path in src.iterdir() if path.is_dir()) if src.is_dir() else []
+    lines = {module: [] for module in modules}
+    for module in modules:
+        for path in sorted((src / module).glob("*.sh")):
+            lines[module].extend(code_lines(path))
+    owners = {}
+    defined = {}
+    for module in modules:
+        defined[module] = defined_names(lines[module])
+        for name in defined[module]:
+            owners.setdefault(name, set()).add(module)
+    essentials = src / "essentials.sh"
+    essentials_text = essentials.read_text() if essentials.is_file() else ""
+    loader = loader_edges(essentials_text)
+    runtime = root / "docs" / "runtime.md"
+    runtime_text = runtime.read_text() if runtime.is_file() else ""
+    documented_entry = call_names(runtime_text)
+    for name in defined_names(code_lines(essentials) if essentials.is_file() else []):
+        if name not in documented_entry:
+            fail(failures, f"undocumented entry {name}")
+    for name in documented_entry:
+        if essentials.is_file() and name not in defined_names(code_lines(essentials)):
+            fail(failures, f"obsolete entry {name}")
+
+    relations = {}
+    for header, rows in markdown_tables(runtime_text):
+        if header[:4] == ["Module", "Loader requires", "Calls", "Optional"]:
+            for row in rows:
+                if len(row) >= 4:
+                    relations[row[0]] = (
+                        column_names(row[1]),
+                        column_names(row[2]),
+                        column_names(row[3]),
+                    )
+    for module in modules:
+        readme_path = src / module / "README.md"
+        if not readme_path.is_file():
+            fail(failures, f"{module}: README.md is missing")
+            continue
+        readme = readme_path.read_text()
+        documented = call_names(readme)
+        for name in sorted(defined[module] - documented):
+            fail(failures, f"{module}: undocumented {name}")
+        for name in sorted(documented - defined[module]):
+            fail(failures, f"{module}: obsolete {name}")
+        defaults = config_defaults("\n".join(lines[module]))
+        documented_config = documented_defaults(readme)
+        if "__bad__" in documented_config:
+            fail(failures, f"{module}: a config row has a different number of keys and defaults")
+        for key, values in defaults.items():
+            if len(values) != 1:
+                fail(failures, f"{module}: {key} has more than one default in the source")
+                continue
+            value = next(iter(values))
+            if key not in documented_config:
+                fail(failures, f"{module}: undocumented config {key}")
+            elif documented_config[key] != value:
+                fail(failures, f"{module}: {key} default {documented_config[key]!r} != {value!r}")
+        for key in documented_config:
+            if key == "__bad__":
+                continue
+            if key not in defaults:
+                fail(failures, f"{module}: obsolete config {key}")
+        direct, optional = module_relations(module, lines[module], owners)
+        if module not in relations:
+            fail(failures, f"{module}: missing relations row")
+        else:
+            want_loader, want_calls, want_optional = relations[module]
+            if want_loader != loader.get(module, set()):
+                fail(failures, f"{module}: loader column != _ESSENTIALS_MODULE_DEPS")
+            if want_calls != direct:
+                fail(failures, f"{module}: calls column != unguarded calls")
+            if want_optional != optional:
+                fail(failures, f"{module}: optional column != guarded calls")
+        header = readme.split("## Use", 1)[0]
+        badges = set(re.findall(r"uses-([A-Za-z]+)-", header))
+        badges.discard("none")
+        if badges != direct:
+            fail(failures, f"{module}: call badges {sorted(badges)} != {sorted(direct)}")
+        if not direct and "uses-none" not in header:
+            fail(failures, f"{module}: no unguarded calls, so the badge is uses-none")
+        if direct and "uses-none" in header:
+            fail(failures, f"{module}: uses-none contradicts an unguarded call")
+        subshell = "yes" if "subshells-yes" in header else "no" if "subshells-no" in header else ""
+        want = "yes" if has_subshell(lines[module]) else "no"
+        if subshell != want:
+            fail(failures, f"{module}: subshells badge is {subshell or 'missing'}, source is {want}")
+    extra = set(relations) - set(modules)
+    for module in sorted(extra):
+        fail(failures, f"obsolete relations row {module}")
+    for path in [root / "README.md", runtime, root / "CONTRIBUTING.md"]:
+        if path.is_file():
+            failures.extend(relative_links(path))
+    for path in src.glob("*/README.md"):
+        failures.extend(relative_links(path))
+    examples = root / "examples"
+    if examples.is_dir():
+        for path in sorted(examples.rglob("*.sh")):
+            syntax = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
+            if syntax.returncode != 0:
+                fail(failures, f"{path.relative_to(root)}: bash -n failed\n{syntax.stderr}")
+                continue
+            message = run_isolated(path, root)
+            if message:
+                failures.append(message)
+    failures.extend(run_fences(root))
+    return failures
 
 
 def main():
-    for path in [ROOT / "README.md", ROOT / "docs" / "runtime.md", *SRC.glob("*/README.md")]:
-        check_links(path)
-    if "essentials_init" not in (ROOT / "README.md").read_text():
-        fail("README.md: essentials_init is missing")
-    for module in sorted(p.name for p in SRC.iterdir() if p.is_dir()):
-        check_module(module)
-        check_fences(SRC / module / "README.md")
-    check_words()
-    run_examples()
-    if FAILS:
-        print("\n".join(FAILS), file=sys.stderr)
+    failures = check(ROOT)
+    if failures:
+        print("\n".join(failures), file=sys.stderr)
         return 1
     print("OK", file=sys.stderr)
     return 0

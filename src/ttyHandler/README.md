@@ -3,7 +3,6 @@
 Session TTY policy: what the keyboard can do, and restore it on EXIT. Does not prompt.
 
 [![uses logger](https://img.shields.io/badge/uses-logger-2ea44f?style=flat-square)](../logger/README.md)
-[![uses task](https://img.shields.io/badge/uses-task-2ea44f?style=flat-square)](../task/README.md)
 [![uses trapBridge](https://img.shields.io/badge/uses-trapBridge-2ea44f?style=flat-square)](../trapBridge/README.md)
 ![subshells yes](https://img.shields.io/badge/subshells-yes-d73a49?style=flat-square)
 

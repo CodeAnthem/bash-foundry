@@ -21,6 +21,12 @@ rm -rf -- "$logs"
 
 `SCRIPTINFO_DIR`, `SCRIPTINFO_NAME`, and `SCRIPTINFO_VERSION` are required when `scriptInfo` is part of the load. The other keys are optional. Each module README lists the keys it reads and their defaults.
 
+## Initialization
+
+| Call | Arguments | Effect |
+|------|-----------|--------|
+| `essentials_init` | | Load the selected modules and initialize them in this shell |
+
 ## Modules
 
 | `ESSENTIALS_MODULES` | What loads |
@@ -52,6 +58,36 @@ The logger is always included.
 | [sessionDir](../src/sessionDir/README.md) | Scratch directory for this run |
 | [bashVersion](../src/bashVersion/README.md) | Minimum Bash major and minor |
 | [rootReexec](../src/rootReexec/README.md) | Optional restart as root |
+
+## Relations
+
+Three different facts. A module can appear in more than one column.
+
+| Column | Meaning |
+|---|---|
+| Loader requires | Modules `_ESSENTIALS_MODULE_DEPS` initializes with this one |
+| Calls | A sibling function is invoked with no `declare -f` guard |
+| Optional | A sibling function is invoked only where `declare -f` can skip it |
+
+The badge on a module page lists Calls. It does not list loader requirements or optional integrations.
+
+| Module | Loader requires | Calls | Optional |
+|---|---|---|---|
+| bashVersion | — | — | — |
+| chrome | progress ttyHandler ui | logger trapBridge ttyHandler | progress scriptInfo sessionDir trapBridge ttyHandler |
+| console | task | — | task |
+| eventBus | — | logger | — |
+| importer | — | logger | — |
+| logger | — | — | console |
+| progress | eventBus | logger | eventBus ttyHandler |
+| prompt | ttyHandler ui | logger trapBridge ttyHandler ui | chrome eventBus trapBridge ttyHandler |
+| rootReexec | — | logger | — |
+| scriptInfo | — | logger | — |
+| sessionDir | — | logger | — |
+| task | trapBridge | logger | chrome eventBus logger ttyHandler |
+| trapBridge | eventBus | eventBus logger | — |
+| ttyHandler | trapBridge | logger trapBridge | task trapBridge |
+| ui | eventBus | — | chrome eventBus scriptInfo |
 
 ## Configuration keys
 

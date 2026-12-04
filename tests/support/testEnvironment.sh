@@ -10,9 +10,13 @@ _ESSENTIALS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../src" && pwd -P)"
 _essentials_test_ensureConfig() {
     declare -gA essentials_config
     [[ -n "${essentials_config[LOG_ROOT]:-}" ]] && return 0
-    local logdir base
-    logdir="$(mktemp -d)"
-    base="$(mktemp -d)"
+    local logdir base parent
+    parent="${TMPDIR:-/tmp}"
+    if [[ -n "${BTS_WORK:-}" && -d "$BTS_WORK" && -w "$BTS_WORK" ]]; then
+        parent="$BTS_WORK"
+    fi
+    logdir="$(mktemp -d -- "${parent}/essentials-log.XXXXXX")"
+    base="$(mktemp -d -- "${parent}/essentials-base.XXXXXX")"
     essentials_config=(
         [SCRIPTINFO_DIR]="/tmp/essentials-test"
         [SCRIPTINFO_NAME]="Essentials Test"
